@@ -34,3 +34,5 @@ JuliaLocalPreferences.toml
 results/*.txt
 !results/log.txt
 scripts/prueba_*.jl
+
+catboost_info/

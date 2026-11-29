@@ -1,0 +1,765 @@
+
+============================================================
+FASE 1 — Carga y preparación de los datos
+============================================================
+Filas: 13910 | Variables: 128
+Filas en formato alternativo: 120 (batches: [10])
+
+Filas por batch:
+10×2 DataFrame
+ Row │ batch  filas
+     │ Int64  Int64
+─────┼──────────────
+   1 │     1    445
+   2 │     2   1244
+   3 │     3   1586
+   4 │     4    161
+   5 │     5    197
+   6 │     6   2300
+   7 │     7   3613
+   8 │     8    294
+   9 │     9    470
+  10 │    10   3600
+
+Filas por clase:
+6×2 DataFrame
+ Row │ clase  filas
+     │ Int64  Int64
+─────┼──────────────
+   1 │     1   2565
+   2 │     2   2926
+   3 │     3   1641
+   4 │     4   1936
+   5 │     5   3009
+   6 │     6   1833
+
+============================================================
+FASE 2 — Análisis exploratorio
+============================================================
+Violaciones del signo esperado (celdas) por batch:
+10×9 DataFrame
+ Row │ batch  DR     absDR  EMAi0001  EMAi001  EMAi01  EMAd0001  EMAd001  EMAd01
+     │ Int64  Int64  Int64  Int64     Int64    Int64   Int64     Int64    Int64
+─────┼───────────────────────────────────────────────────────────────────────────
+   1 │     1      4      0         0        0       0         0       16      16
+   2 │     2    129      0         0        0       0        13       12      14
+   3 │     3    121      0         0        0       0         0        0       0
+   4 │     4      0      0         0        0       0         0        0       0
+   5 │     5      0      0         0        0       0         0        0       0
+   6 │     6     18      0         0        0       0         0        0       0
+   7 │     7      0      0         0        0       0         0        0       0
+   8 │     8      0      0         0        0       0         0        0       0
+   9 │     9      0      0         0        0       0         0        0       0
+  10 │    10    573      0         0        0       0         0        0       3
+
+Resumen de violaciones (filas afectadas y sensores por fila):
+11×5 DataFrame
+ Row │ batch  caracteristica  celdas  filas  maxSensoresEnUnaFila
+     │ Int64  String          Int64   Int64  Int64
+─────┼────────────────────────────────────────────────────────────
+   1 │     1  DR                   4      1                     4
+   2 │     1  EMAd001             16      1                    16
+   3 │     1  EMAd01              16      1                    16
+   4 │     2  DR                 129     23                    16
+   5 │     2  EMAd0001            13     13                     1
+   6 │     2  EMAd001             12     12                     1
+   7 │     2  EMAd01              14     14                     1
+   8 │     3  DR                 121     10                    16
+   9 │     6  DR                  18      3                    16
+  10 │    10  DR                 573    185                    11
+  11 │    10  EMAd01               3      3                     1
+
+Correlación entre sensores gemelos (log absDR) por batch:
+10×9 DataFrame
+ Row │ batch  S1-S2    S3-S4    S5-S6    S7-S8    S9-S10   S11-S12  S13-S14  S15-S16
+     │ Int64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64
+─────┼───────────────────────────────────────────────────────────────────────────────
+   1 │     1    0.994    0.987    0.999    0.997    0.997    0.967    0.997    0.997
+   2 │     2    0.992    0.896    0.968    0.999    0.993    0.996    0.997    0.999
+   3 │     3    0.994    0.999    0.992    0.999    0.998    0.996    0.995    1.0
+   4 │     4    0.996    1.0      0.991    1.0      0.999    0.999    0.989    1.0
+   5 │     5    0.993    0.999    0.975    0.999    0.997    0.994    0.992    0.999
+   6 │     6    0.981    1.0      0.99     0.999    0.995    0.993    0.994    0.998
+   7 │     7    0.907    1.0      0.993    0.999    0.993    0.991    0.995    0.998
+   8 │     8    0.236    0.997    0.994    0.997    0.988    0.991    0.994    0.999
+   9 │     9    0.678    0.964    0.89     0.883    0.965    0.979    0.981    0.993
+  10 │    10    0.94     0.999    0.997    0.999    0.99     0.996    0.994    0.999
+
+Mediciones con ≥ 12 sensores sin respuesta:
+14×5 DataFrame
+ Row │ orden  batch  clase  concentracion  sensoresSinRespuesta
+     │ Int64  Int64  Int64  Float64        Int64
+─────┼──────────────────────────────────────────────────────────
+   1 │   672      2      1          500.0                    14
+   2 │   673      2      1          500.0                    13
+   3 │   674      2      1          500.0                    14
+   4 │   675      2      1          600.0                    16
+   5 │   676      2      1          600.0                    16
+   6 │   677      2      1          600.0                    12
+   7 │   678      2      1          600.0                    16
+   8 │  2724      3      1           10.0                    14
+   9 │  3271      3      5          100.0                    16
+  10 │  3272      3      5          100.0                    16
+  11 │  3273      3      5          100.0                    15
+  12 │  3274      3      5          100.0                    12
+  13 │  3275      3      5          100.0                    16
+  14 │  4595      6      2           50.0                    16
+
+Variables con ceros exactos: [("S04_DR", 14), ("S04_EMAd0001", 13), ("S04_EMAd001", 12), ("S04_EMAd01", 13), ("S05_DR", 2), ("S14_DR", 1)]
+
+
+absDR como razón de resistencias:
+Celdas con absDR ≈ 1: 447 | mediana |DR| en ellas: 13.3 | mediana |DR| global: 11415.1
+Filas donde 'absDR < 1' no coincide con 'DR < 0' (sensor 1): 7
+
+Etanol, batch 2: respuesta (mediana absDR) por concentración
+16×5 DataFrame
+ Row │ concentracion  filas  S01_absDR  S07_absDR  S15_absDR
+     │ Float64        Int64  Float64    Float64    Float64
+─────┼───────────────────────────────────────────────────────
+   1 │          10.0     11    3.78486    3.01289    3.177
+   2 │          20.0     10    6.06533    4.83577    5.23018
+   3 │          30.0     10    7.95137    5.74174    6.17648
+   4 │          40.0     10    9.35161    6.61565    7.11334
+   5 │          50.0     12   11.282      7.42133    8.05688
+   6 │          75.0     10   13.0746     8.84548    9.6676
+   7 │         100.0     12   16.0032    10.1773    11.2188
+   8 │         125.0     10   17.9571    11.4622    12.6525
+   9 │         150.0     13   19.6725    13.3133    14.8813
+  10 │         175.0     10   19.7681    13.513     14.9733
+  11 │         200.0     11   21.7975    14.6114    16.2041
+  12 │         225.0     10   22.0628    15.3271    17.0801
+  13 │         250.0     14   23.9814    16.2703    18.1796
+  14 │         275.0      5   22.6979    16.6186    18.4134
+  15 │         500.0      8    1.0074     2.07989    1.99572
+  16 │         600.0      8    1.00035    1.23828    2.12166
+
+Etanol a 10 ppmv: filas con algún sensor sin respuesta, por batch
+8×4 DataFrame
+ Row │ batch  filas  filasConAlguno  max
+     │ Int64  Int64  Int64           Int64
+─────┼─────────────────────────────────────
+   1 │     1      6               0      0
+   2 │     2     11               0      0
+   3 │     3      5               5     14
+   4 │     6     50               0      0
+   5 │     7     66               0      0
+   6 │     8     30               0      0
+   7 │     9     61               0      0
+   8 │    10     60               0      0
+
+Ventana 825–833 frente a etileno 250 ppmv del batch 2 (absDR de los 16 sensores):
+16×4 DataFrame
+ Row │ variable   seleccion  referencia  cociente
+     │ String     Float64    Float64     Float64
+─────┼────────────────────────────────────────────
+   1 │ S01_absDR       1.97        2.14      0.92
+   2 │ S02_absDR       2.14        2.12      1.01
+   3 │ S03_absDR       0.89       21.16      0.04
+   4 │ S04_absDR      15.11       20.54      0.74
+   5 │ S05_absDR       6.51        6.67      0.98
+   6 │ S06_absDR       6.5         6.62      0.98
+   7 │ S07_absDR      20.91       21.37      0.98
+   8 │ S08_absDR      20.97       21.89      0.96
+   9 │ S09_absDR       3.02        3.4       0.89
+  10 │ S10_absDR       2.52        2.71      0.93
+  11 │ S11_absDR      19.77       20.16      0.98
+  12 │ S12_absDR      20.4        20.48      1.0
+  13 │ S13_absDR       6.35        6.4       0.99
+  14 │ S14_absDR       6.31        6.32      1.0
+  15 │ S15_absDR      22.06       22.97      0.96
+  16 │ S16_absDR      21.07       21.39      0.98
+
+Ventana 825–833: las 8 características de los sensores 3 y 4
+16×4 DataFrame
+ Row │ variable      seleccion  referencia  cociente
+     │ String        Float64    Float64     Float64
+─────┼───────────────────────────────────────────────
+   1 │ S03_DR         -1169.49    31768.5      -0.04
+   2 │ S03_absDR          0.89       21.16      0.04
+   3 │ S03_EMAi0001       0.04       10.87      0.0
+   4 │ S03_EMAi001        0.33       20.36      0.02
+   5 │ S03_EMAi01         2.32       21.75      0.11
+   6 │ S03_EMAd0001      -0.05       -8.29      0.01
+   7 │ S03_EMAd001       -0.54      -12.1       0.04
+   8 │ S03_EMAd01        -3.77      -13.53      0.28
+   9 │ S04_DR          5194.98    30046.2       0.17
+  10 │ S04_absDR         15.11       20.54      0.74
+  11 │ S04_EMAi0001       7.02       10.56      0.66
+  12 │ S04_EMAi001       63.36       19.93      3.18
+  13 │ S04_EMAi01       417.41       21.94     19.03
+  14 │ S04_EMAd0001      -1.75       -7.74      0.23
+  15 │ S04_EMAd001      -23.38      -11.91      1.96
+  16 │ S04_EMAd01      -204.13      -14.77     13.82
+
+Fila 9894 frente a tolueno 10 ppmv del batch 9:
+16×4 DataFrame
+ Row │ variable   seleccion  referencia  cociente
+     │ String     Float64    Float64     Float64
+─────┼────────────────────────────────────────────
+   1 │ S01_absDR       1.64        2.76      0.59
+   2 │ S02_absDR       1.06        3.76      0.28
+   3 │ S03_absDR       0.23        1.71      0.13
+   4 │ S04_absDR       1.77        1.63      1.09
+   5 │ S05_absDR       4.08        2.0       2.04
+   6 │ S06_absDR       0.87        2.07      0.42
+   7 │ S07_absDR      25.7         1.99     12.92
+   8 │ S08_absDR       1.26        1.98      0.64
+   9 │ S09_absDR       3.72        2.44      1.52
+  10 │ S10_absDR       2.83        1.98      1.43
+  11 │ S11_absDR       2.12        2.19      0.97
+  12 │ S12_absDR       1.87        2.04      0.92
+  13 │ S13_absDR       2.05        2.19      0.94
+  14 │ S14_absDR       2.02        2.15      0.94
+  15 │ S15_absDR       2.38        2.43      0.98
+  16 │ S16_absDR       2.42        2.38      1.02
+
+Gemelos divergentes (absDR > 3 veces distinto), por batch y pareja:
+11×5 DataFrame
+ Row │ batch  pareja  filas  desde  hasta
+     │ Int64  String  Int64  Int64  Int64
+─────┼────────────────────────────────────
+   1 │     2  S1-S2       1    667    667
+   2 │     2  S3-S4      10    663    832
+   3 │     2  S5-S6       1    667    667
+   4 │     6  S1-S2       3   4828   5787
+   5 │     7  S1-S2      47   5952   9543
+   6 │     8  S1-S2      57   9547   9827
+   7 │     9  S1-S2       3   9858   9893
+   8 │     9  S3-S4       1   9894   9894
+   9 │     9  S5-S6       1   9894   9894
+  10 │     9  S7-S8       1   9894   9894
+  11 │    10  S1-S2       2  13314  13500
+
+Filas con formato alternativo (final del batch 10, en test) frente a filas normales
+del batch 10 con el mismo gas y concentración (absDR). Cocientes entre 1/3 y 3 → válidas:
+
+Clase 4 (Acetaldehído): 60 filas alternativas frente a 540 de referencia
+16×4 DataFrame
+ Row │ variable   seleccion  referencia  cociente
+     │ String     Float64    Float64     Float64
+─────┼────────────────────────────────────────────
+   1 │ S01_absDR       2.1         4.52      0.46
+   2 │ S02_absDR       1.87        5.22      0.36
+   3 │ S03_absDR       2.96        2.61      1.13
+   4 │ S04_absDR       2.88        2.54      1.13
+   5 │ S05_absDR       2.06        2.43      0.85
+   6 │ S06_absDR       2.03        2.51      0.81
+   7 │ S07_absDR       3.0         3.06      0.98
+   8 │ S08_absDR       3.0         3.06      0.98
+   9 │ S09_absDR       2.15        4.1       0.52
+  10 │ S10_absDR       2.02        3.73      0.54
+  11 │ S11_absDR       3.06        2.66      1.15
+  12 │ S12_absDR       2.9         2.55      1.14
+  13 │ S13_absDR       2.11        2.67      0.79
+  14 │ S14_absDR       2.05        2.56      0.8
+  15 │ S15_absDR       3.1         3.06      1.01
+  16 │ S16_absDR       3.05        3.17      0.96
+
+Clase 5 (Acetona): 60 filas alternativas frente a 540 de referencia
+16×4 DataFrame
+ Row │ variable   seleccion  referencia  cociente
+     │ String     Float64    Float64     Float64
+─────┼────────────────────────────────────────────
+   1 │ S01_absDR      11.9        10.03      1.19
+   2 │ S02_absDR      11.96        8.69      1.38
+   3 │ S03_absDR      12.04       11.72      1.03
+   4 │ S04_absDR      11.2        10.95      1.02
+   5 │ S05_absDR       5.45        5.59      0.98
+   6 │ S06_absDR       5.33        5.6       0.95
+   7 │ S07_absDR      11.97       12.06      0.99
+   8 │ S08_absDR      11.89       11.83      1.01
+   9 │ S09_absDR      11.11        8.23      1.35
+  10 │ S10_absDR      10.82        8.2       1.32
+  11 │ S11_absDR      13.32       12.62      1.06
+  12 │ S12_absDR      12.37       12.0       1.03
+  13 │ S13_absDR       5.95        6.01      0.99
+  14 │ S14_absDR       5.48        5.63      0.97
+  15 │ S15_absDR      13.91       13.46      1.03
+  16 │ S16_absDR      13.22       13.24      1.0
+
+Mediciones defectuosas eliminadas: 38 | Quedan: 13872
+
+Correlación entre sensores gemelos tras la limpieza:
+10×9 DataFrame
+ Row │ batch  S1-S2    S3-S4    S5-S6    S7-S8    S9-S10   S11-S12  S13-S14  S15-S16
+     │ Int64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64
+─────┼───────────────────────────────────────────────────────────────────────────────
+   1 │     1    0.994    0.987    0.999    0.997    0.997    0.967    0.997    0.997
+   2 │     2    0.992    0.999    0.999    0.999    0.993    0.995    0.997    0.999
+   3 │     3    0.994    0.999    0.992    0.999    0.998    0.996    0.994    1.0
+   4 │     4    0.996    1.0      0.991    1.0      0.999    0.999    0.989    1.0
+   5 │     5    0.993    0.999    0.975    0.999    0.997    0.994    0.992    0.999
+   6 │     6    0.981    1.0      0.99     0.999    0.995    0.993    0.994    0.998
+   7 │     7    0.907    1.0      0.993    0.999    0.993    0.991    0.995    0.998
+   8 │     8    0.236    0.997    0.994    0.997    0.988    0.991    0.994    0.999
+   9 │     9    0.676    0.999    0.979    0.997    0.965    0.979    0.981    0.993
+  10 │    10    0.94     0.999    0.997    0.999    0.99     0.996    0.994    0.999
+
+DR negativo tras la limpieza (sensores afectados por batch, gas y concentración):
+9×5 DataFrame
+ Row │ batch  clase  concentracion  filas  sensores
+     │ Int64  Int64  Float64        Int64  String
+─────┼───────────────────────────────────────────────────────────────────────────────────────────
+   1 │     1      2          100.0      1  1, 2, 9, 10
+   2 │     2      2          300.0      1  1
+   3 │     6      2           10.0      2  1
+   4 │    10      3           50.0     23  1, 9, 10
+   5 │    10      6            1.0     95  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
+   6 │    10      3          200.0     19  9, 10
+   7 │    10      3          400.0     20  9, 10
+   8 │    10      3          600.0     10  9, 10
+   9 │    10      4           10.0     18  1, 2, 10
+absDR de esas 578 celdas: mediana = 0.96 | rango = (0.76, 1.0)
+
+============================================================
+FASE 3 — Tratamiento de valores perdidos
+============================================================
+Ausentes por variable:
+6×3 DataFrame
+ Row │ variable      ausentes  pct
+     │ String        Int64     Float64
+─────┼─────────────────────────────────
+   1 │ S04_DR              14    0.101
+   2 │ S04_EMAd0001        13    0.093
+   3 │ S04_EMAd01          13    0.093
+   4 │ S04_EMAd001         12    0.086
+   5 │ S05_DR               2    0.014
+   6 │ S14_DR               1    0.007
+
+Porcentaje global de ausentes: 0.0031 %
+
+Ausentes por batch:
+10×4 DataFrame
+ Row │ batch  filas  filasAfectadas  celdasAusentes
+     │ Int64  Int64  Int64           Int64
+─────┼──────────────────────────────────────────────
+   1 │     1    445               0               0
+   2 │     2   1244              14              51
+   3 │     3   1586               2               2
+   4 │     4    161               0               0
+   5 │     5    197               0               0
+   6 │     6   2300               0               0
+   7 │     7   3613               0               0
+   8 │     8    294               0               0
+   9 │     9    470               0               0
+  10 │    10   3600               2               2
+
+Filas con ausentes (eliminada = ya la quita la limpieza de la fase 2):
+18×6 DataFrame
+ Row │ orden  batch  clase  concentracion  ausentes  eliminada
+     │ Int64  Int64  Int64  Float64        Int64     Bool
+─────┼─────────────────────────────────────────────────────────
+   1 │   669      2      1          600.0         4       true
+   2 │   670      2      1          600.0         4       true
+   3 │   671      2      1          500.0         4       true
+   4 │   672      2      1          500.0         4       true
+   5 │   673      2      1          500.0         4       true
+   6 │   674      2      1          500.0         4       true
+   7 │   675      2      1          600.0         4       true
+   8 │   676      2      1          600.0         4       true
+   9 │   677      2      1          600.0         4       true
+  10 │   678      2      1          600.0         4       true
+  11 │   826      2      2          250.0         2       true
+  12 │   827      2      2          250.0         4       true
+  13 │   828      2      2          250.0         4       true
+  14 │   833      2      2          250.0         1       true
+  15 │  2722      3      1           10.0         1       true
+  16 │  2724      3      1           10.0         1       true
+  17 │ 10451     10      6            1.0         1      false
+  18 │ 13481     10      6            1.0         1      false
+
+Patrones de ausencia (variables que faltan a la vez):
+5×2 DataFrame
+ Row │ patron                                         filas
+     │ String                                         Int64
+─────┼──────────────────────────────────────────────────────
+   1 │ S04_DR, S04_EMAd0001, S04_EMAd001, S04_EMAd01     12
+   2 │ S04_DR                                             2
+   3 │ S05_DR                                             2
+   4 │ S04_EMAd0001, S04_EMAd01                           1
+   5 │ S14_DR                                             1
+
+Ausentes que quedan tras la limpieza: 2
+
+Holdout: train = 12485 | test = 1387
+Instancias: 13872 | Variables: 128 (16 sensores × 8 características) | Batches: 10 | Clases: 6
+Clases: 1 = Etanol, 2 = Etileno, 3 = Amoníaco, 4 = Acetaldehído, 5 = Acetona, 6 = Tolueno
+Características por sensor: DR (variación de resistencia), absDR (variación normalizada), EMAi0001/EMAi001/EMAi01 (subida, α = 0.001/0.01/0.1), EMAd0001/EMAd001/EMAd01 (bajada, α = 0.001/0.01/0.1)
+Batches en entrenamiento: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+Batches en test:          [10]
+Batch 10: 2213 filas en entrenamiento y 1387 en test
+
+Validación cruzada temporal (ventana creciente): cada fold entrena solo con batches anteriores
+5×6 DataFrame
+ Row │ fold   batchesTrain              batchesValidacion  filasTrain  filasValidacion  clasesAusentesEnVal
+     │ Int64  Array…                    Array…             Int64       Int64            Array…
+─────┼──────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │     1  [1]                       [2]                       444             1219  Int64[]
+   2 │     2  [1, 2]                    [3, 4]                   1663             1737  [6]
+   3 │     3  [1, 2, 3, 4]              [5, 6]                   3400             2496  Int64[]
+   4 │     4  [1, 2, 3, 4, 5, 6]        [7, 8]                   5896             3907  Int64[]
+   5 │     5  [1, 2, 3, 4, 5, 6, 7, 8]  [9, 10]                  9803             2682  Int64[]
+
+Imputador KNN (k = 5): ausentes en test antes = 1 | después = 0
+S05_DR imputado en la fila 13481: 120.53 | mediana de S05_DR en tolueno 1 ppmv (train): 115.2
+
+Min-Max, entrenamiento: mínimo = 0.0 | máximo = 1.0
+Min-Max, test (fuera de [0, 1] por la deriva): mínimo = -0.455 | máximo = 1.184
+
+============================================================
+FASE 4 — Construcción de pipelines
+============================================================
+Red: imputador KNN (k = 5) → Min–Max → [filtro] → [reducción] → clasificador
+Validación: 5 folds temporales (ventana creciente) | Métricas: balanced_accuracy (selección) y accuracy
+
+============================================================
+FASE 5 — Entrenamiento y evaluación de modelos
+============================================================
+KNN (K = 1, 10, 20) sin filtro y con filtros ANOVA y MI (k = 16, 32, 64):
+21×4 DataFrame
+ Row │ filtro      configuracion                       balanced_acc  accuracy
+     │ String      String                              Float64       Float64
+─────┼────────────────────────────────────────────────────────────────────────
+   1 │ Sin filtro  clasificador.K = 1                      0.778613  0.775973
+   2 │ Sin filtro  clasificador.K = 10                     0.772066  0.742355
+   3 │ Sin filtro  clasificador.K = 20                     0.758631  0.714602
+   4 │ ANOVA       filtro.k = 16, clasificador.K = 1       0.668612  0.711181
+   5 │ ANOVA       filtro.k = 32, clasificador.K = 1       0.680501  0.709047
+   6 │ ANOVA       filtro.k = 64, clasificador.K = 1       0.794642  0.797369
+   7 │ ANOVA       filtro.k = 16, clasificador.K = 10      0.674881  0.70582
+   8 │ ANOVA       filtro.k = 32, clasificador.K = 10      0.674412  0.693718
+   9 │ ANOVA       filtro.k = 64, clasificador.K = 10      0.791537  0.790692
+  10 │ ANOVA       filtro.k = 16, clasificador.K = 20      0.662208  0.680546
+  11 │ ANOVA       filtro.k = 32, clasificador.K = 20      0.68338   0.704875
+  12 │ ANOVA       filtro.k = 64, clasificador.K = 20      0.78457   0.777924
+  13 │ MI          filtro.k = 16, clasificador.K = 1       0.567755  0.578056
+  14 │ MI          filtro.k = 32, clasificador.K = 1       0.603547  0.646768
+  15 │ MI          filtro.k = 64, clasificador.K = 1       0.771768  0.759275
+  16 │ MI          filtro.k = 16, clasificador.K = 10      0.56883   0.591485
+  17 │ MI          filtro.k = 32, clasificador.K = 10      0.574249  0.606628
+  18 │ MI          filtro.k = 64, clasificador.K = 10      0.761134  0.724931
+  19 │ MI          filtro.k = 16, clasificador.K = 20      0.609984  0.625544
+  20 │ MI          filtro.k = 32, clasificador.K = 20      0.600683  0.630737
+  21 │ MI          filtro.k = 64, clasificador.K = 20      0.743713  0.703728
+
+SVM (C = 0.1, 0.5, 1.0) sin filtro y con RFE (k = 16, 32, 64):
+12×4 DataFrame
+ Row │ filtro      configuracion                           balanced_acc  accuracy
+     │ String      String                                  Float64       Float64
+─────┼────────────────────────────────────────────────────────────────────────────
+   1 │ Sin filtro  clasificador.cost = 0.1                     0.668738  0.630129
+   2 │ Sin filtro  clasificador.cost = 0.5                     0.741051  0.705465
+   3 │ Sin filtro  clasificador.cost = 1.0                     0.768094  0.734753
+   4 │ RFE         filtro.k = 16, clasificador.cost = 0.1      0.713326  0.725117
+   5 │ RFE         filtro.k = 32, clasificador.cost = 0.1      0.723908  0.710176
+   6 │ RFE         filtro.k = 64, clasificador.cost = 0.1      0.701786  0.675198
+   7 │ RFE         filtro.k = 16, clasificador.cost = 0.5      0.771321  0.78326
+   8 │ RFE         filtro.k = 32, clasificador.cost = 0.5      0.784014  0.783231
+   9 │ RFE         filtro.k = 64, clasificador.cost = 0.5      0.768224  0.746649
+  10 │ RFE         filtro.k = 16, clasificador.cost = 1.0      0.760282  0.794503
+  11 │ RFE         filtro.k = 32, clasificador.cost = 1.0      0.793674  0.794078
+  12 │ RFE         filtro.k = 64, clasificador.cost = 1.0      0.784344  0.758789
+
+KNN(K = 10) con PCA, LDA e ICA:
+11×5 DataFrame
+ Row │ reduccion  configuracion                    balanced_acc    accuracy        estado
+     │ String     String                           Float64?        Float64?        String
+─────┼─────────────────────────────────────────────────────────────────────────────────────────
+   1 │ PCA        reduccion.variance_ratio = 0.95        0.731856        0.713706  ok
+   2 │ PCA        reduccion.variance_ratio = 0.99        0.766426        0.737325  ok
+   3 │ LDA        reduccion.regcoef = 1.0e-6             0.776525        0.745688  ok
+   4 │ LDA        reduccion.regcoef = 0.001              0.800126        0.780829  ok
+   5 │ LDA        reduccion.regcoef = 0.1                0.758954        0.771319  ok
+   6 │ ICA        reduccion.outdim = 5             missing         missing         no converge
+   7 │ ICA        reduccion.outdim = 10            missing         missing         no converge
+   8 │ ICA        reduccion.outdim = 20            missing         missing         no converge
+   9 │ ICA        reduccion.outdim = 40            missing         missing         no converge
+  10 │ ICA        reduccion.outdim = 60            missing         missing         no converge
+  11 │ ICA        reduccion.outdim = 100                 0.601739        0.558759  ok
+
+Test pareado (t de Student y Wilcoxon) entre las 5 mejores configuraciones de KNN
+(filtros de la tabla de KNN + reducciones con K = 10 que convergen):
+5×2 DataFrame
+ Row │ nombre                    balanced_acc
+     │ String                    Float64?
+─────┼────────────────────────────────────────
+   1 │ LDA regcoef = 0.001 K=10      0.800126
+   2 │ ANOVA k=64 K=1                0.794642
+   3 │ ANOVA k=64 K=10               0.791537
+   4 │ ANOVA k=64 K=20               0.78457
+   5 │ Sin filtro K=1                0.778613
+10×6 DataFrame
+ Row │ modeloA                   modeloB          difMedia    p_t       p_wilcoxon  significativo
+     │ String                    String           Float64     Float64   Float64     Bool
+─────┼────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ LDA regcoef = 0.001 K=10  ANOVA k=64 K=1   0.00548408  0.93508       1.0             false
+   2 │ LDA regcoef = 0.001 K=10  ANOVA k=64 K=10  0.00858869  0.877645      0.8125          false
+   3 │ LDA regcoef = 0.001 K=10  ANOVA k=64 K=20  0.0155561   0.805879      0.625           false
+   4 │ LDA regcoef = 0.001 K=10  Sin filtro K=1   0.0215127   0.652134      0.8125          false
+   5 │ ANOVA k=64 K=1            ANOVA k=64 K=10  0.00310461  0.86301       0.625           false
+   6 │ ANOVA k=64 K=1            ANOVA k=64 K=20  0.010072    0.650218      0.8125          false
+   7 │ ANOVA k=64 K=1            Sin filtro K=1   0.0160287   0.570285      0.625           false
+   8 │ ANOVA k=64 K=10           ANOVA k=64 K=20  0.00696741  0.490064      0.4375          false
+   9 │ ANOVA k=64 K=10           Sin filtro K=1   0.0129241   0.601312      0.625           false
+  10 │ ANOVA k=64 K=20           Sin filtro K=1   0.00595665  0.856085      1.0             false
+
+MLP ([50], [100], [100, 50]) sin filtro y con Pearson, Spearman y Kendall (k = 16, 32, 64):
+  Activating project at `C:\MAAAI\practica2maaai\environment`
+[ Info: lib_lightgbm found in system dirs!
+┌ Error: Problem fitting the machine machine(:reduccion, …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting machine(:reduccion, …)
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:843
+┌ Error: Problem fitting the machine machine(RedClasificacion(imputador = ImputadorKNN(k = 5), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(Resampler(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(ProbabilisticTunedModel(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(:reduccion, …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting machine(:reduccion, …)
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:843
+┌ Error: Problem fitting the machine machine(RedClasificacion(imputador = ImputadorKNN(k = 5), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(Resampler(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(ProbabilisticTunedModel(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(:reduccion, …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting machine(:reduccion, …)
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:843
+┌ Error: Problem fitting the machine machine(RedClasificacion(imputador = ImputadorKNN(k = 5), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(Resampler(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(ProbabilisticTunedModel(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(:reduccion, …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting machine(:reduccion, …)
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:843
+┌ Error: Problem fitting the machine machine(RedClasificacion(imputador = ImputadorKNN(k = 5), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(Resampler(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(ProbabilisticTunedModel(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(:reduccion, …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting machine(:reduccion, …)
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:843
+┌ Error: Problem fitting the machine machine(RedClasificacion(imputador = ImputadorKNN(k = 5), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(Resampler(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+┌ Error: Problem fitting the machine machine(ProbabilisticTunedModel(model = RedClasificacion(imputador = ImputadorKNN(k = 5), …), …), …). 
+└ @ MLJBase C:\Users\Oliver\.julia\packages\MLJBase\lZsbe\src\machines.jl:758
+[ Info: Running type checks... 
+[ Info: Type checks okay. 
+30×4 DataFrame
+ Row │ filtro      configuracion                                           balanced_acc  accuracy
+     │ String      String                                                  Float64       Float64
+─────┼────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ Sin filtro  clasificador.builder.hidden = [50]                          0.714378  0.666535
+   2 │ Sin filtro  clasificador.builder.hidden = [100]                         0.722871  0.693143
+   3 │ Sin filtro  clasificador.builder.hidden = [100, 50]                     0.723403  0.671254
+   4 │ Pearson     filtro.k = 16, clasificador.builder.hidden = [50]           0.486128  0.564913
+   5 │ Pearson     filtro.k = 32, clasificador.builder.hidden = [50]           0.631178  0.643485
+   6 │ Pearson     filtro.k = 64, clasificador.builder.hidden = [50]           0.734251  0.724581
+   7 │ Pearson     filtro.k = 16, clasificador.builder.hidden = [100]          0.540794  0.601106
+   8 │ Pearson     filtro.k = 32, clasificador.builder.hidden = [100]          0.65082   0.646206
+   9 │ Pearson     filtro.k = 64, clasificador.builder.hidden = [100]          0.743481  0.7251
+  10 │ Pearson     filtro.k = 16, clasificador.builder.hidden = [100, 50]      0.551115  0.578099
+  11 │ Pearson     filtro.k = 32, clasificador.builder.hidden = [100, 50]      0.672626  0.650423
+  12 │ Pearson     filtro.k = 64, clasificador.builder.hidden = [100, 50]      0.745195  0.744881
+  13 │ Spearman    filtro.k = 16, clasificador.builder.hidden = [50]           0.384572  0.447526
+  14 │ Spearman    filtro.k = 32, clasificador.builder.hidden = [50]           0.535047  0.561711
+  15 │ Spearman    filtro.k = 64, clasificador.builder.hidden = [50]           0.727535  0.712178
+  16 │ Spearman    filtro.k = 16, clasificador.builder.hidden = [100]          0.382358  0.454605
+  17 │ Spearman    filtro.k = 32, clasificador.builder.hidden = [100]          0.591645  0.607817
+  18 │ Spearman    filtro.k = 64, clasificador.builder.hidden = [100]          0.72476   0.691287
+  19 │ Spearman    filtro.k = 16, clasificador.builder.hidden = [100, 50]      0.412459  0.506588
+  20 │ Spearman    filtro.k = 32, clasificador.builder.hidden = [100, 50]      0.633857  0.618966
+  21 │ Spearman    filtro.k = 64, clasificador.builder.hidden = [100, 50]      0.733209  0.693712
+  22 │ Kendall     filtro.k = 16, clasificador.builder.hidden = [50]           0.384572  0.447526
+  23 │ Kendall     filtro.k = 32, clasificador.builder.hidden = [50]           0.535047  0.561711
+  24 │ Kendall     filtro.k = 64, clasificador.builder.hidden = [50]           0.727535  0.712178
+  25 │ Kendall     filtro.k = 16, clasificador.builder.hidden = [100]          0.382358  0.454605
+  26 │ Kendall     filtro.k = 32, clasificador.builder.hidden = [100]          0.591645  0.607817
+  27 │ Kendall     filtro.k = 64, clasificador.builder.hidden = [100]          0.72476   0.691287
+  28 │ Kendall     filtro.k = 16, clasificador.builder.hidden = [100, 50]      0.412459  0.506588
+  29 │ Kendall     filtro.k = 32, clasificador.builder.hidden = [100, 50]      0.633857  0.618966
+  30 │ Kendall     filtro.k = 64, clasificador.builder.hidden = [100, 50]      0.733209  0.693712
+Tiempo de los experimentos MLP: 4.4 min
+
+Test pareado (t de Student y Wilcoxon) entre las 5 mejores configuraciones del MLP:
+10×6 DataFrame
+ Row │ modeloA                  modeloB                  difMedia    p_t       p_wilcoxon  significativo
+     │ String                   String                   Float64     Float64   Float64     Bool
+─────┼───────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ Pearson k=64 [100, 50]   Pearson k=64 [100]       0.00171361  0.909776      1.0             false
+   2 │ Pearson k=64 [100, 50]   Pearson k=64 [50]        0.010944    0.785895      0.8125          false
+   3 │ Pearson k=64 [100, 50]   Spearman k=64 [100, 50]  0.0119862   0.674071      1.0             false
+   4 │ Pearson k=64 [100, 50]   Kendall k=64 [100, 50]   0.0119862   0.674071      1.0             false
+   5 │ Pearson k=64 [100]       Pearson k=64 [50]        0.00923036  0.811046      0.625           false
+   6 │ Pearson k=64 [100]       Spearman k=64 [100, 50]  0.0102726   0.596608      0.8125          false
+   7 │ Pearson k=64 [100]       Kendall k=64 [100, 50]   0.0102726   0.596608      0.8125          false
+   8 │ Pearson k=64 [50]        Spearman k=64 [100, 50]  0.00104224  0.969481      1.0             false
+   9 │ Pearson k=64 [50]        Kendall k=64 [100, 50]   0.00104224  0.969481      1.0             false
+  10 │ Spearman k=64 [100, 50]  Kendall k=64 [100, 50]   0.0         1.0           1.0             false
+
+Ensembles (Bagging KNN K = 5, AdaBoost 5 stumps, EvoTree η = 0.2), sin reducción y con PCA 95 %:
+10×5 DataFrame
+ Row │ modelo                reduccion      configuracion               balanced_acc  accuracy
+     │ String                String         String                      Float64       Float64
+─────┼─────────────────────────────────────────────────────────────────────────────────────────
+   1 │ Bagging (KNN, K = 5)  Sin reducción  clasificador.n = 10             0.777123  0.753923
+   2 │ Bagging (KNN, K = 5)  Sin reducción  clasificador.n = 50             0.777701  0.754634
+   3 │ AdaBoost (stumps)     Sin reducción  clasificador.n_iter = 5         0.342906  0.353151
+   4 │ EvoTree               Sin reducción  clasificador.nrounds = 50       0.746704  0.739383
+   5 │ EvoTree               Sin reducción  clasificador.nrounds = 100      0.750151  0.744773
+   6 │ Bagging (KNN, K = 5)  PCA 95 %       clasificador.n = 10             0.720206  0.728661
+   7 │ Bagging (KNN, K = 5)  PCA 95 %       clasificador.n = 50             0.721492  0.730613
+   8 │ AdaBoost (stumps)     PCA 95 %       clasificador.n_iter = 5         0.368287  0.363294
+   9 │ EvoTree               PCA 95 %       clasificador.nrounds = 50       0.734029  0.747949
+  10 │ EvoTree               PCA 95 %       clasificador.nrounds = 100      0.733323  0.74609
+Tiempo de los ensembles: 4.0 min
+
+Test pareado entre los ensembles (Bag/Ada/Evo + nº de estimadores; SR = sin reducción):
+45×6 DataFrame
+ Row │ modeloA    modeloB     difMedia      p_t          p_wilcoxon  significativo
+     │ String     String      Float64       Float64      Float64     Bool
+─────┼─────────────────────────────────────────────────────────────────────────────
+   1 │ Bag10 SR   Bag50 SR    -0.000577979  0.709178         0.8125          false
+   2 │ Bag10 SR   Ada5 SR      0.434217     0.000530591      0.0625           true
+   3 │ Bag10 SR   Evo50 SR     0.0304186    0.314692         0.625           false
+   4 │ Bag10 SR   Evo100 SR    0.0269715    0.355034         0.625           false
+   5 │ Bag10 SR   Bag10 PCA    0.056917     0.0118053        0.0625           true
+   6 │ Bag10 SR   Bag50 PCA    0.0556312    0.010183         0.0625           true
+   7 │ Bag10 SR   Ada5 PCA     0.408836     0.00013916       0.0625           true
+   8 │ Bag10 SR   Evo50 PCA    0.0430937    0.234908         0.1875          false
+   9 │ Bag10 SR   Evo100 PCA   0.0438001    0.221952         0.1875          false
+  10 │ Bag50 SR   Ada5 SR      0.434795     0.000585882      0.0625           true
+  11 │ Bag50 SR   Evo50 SR     0.0309966    0.323026         0.625           false
+  12 │ Bag50 SR   Evo100 SR    0.0275495    0.363489         0.625           false
+  13 │ Bag50 SR   Bag10 PCA    0.057495     0.0134325        0.0625           true
+  14 │ Bag50 SR   Bag50 PCA    0.0562092    0.0116108        0.0625           true
+  15 │ Bag50 SR   Ada5 PCA     0.409414     0.000152894      0.0625           true
+  16 │ Bag50 SR   Evo50 PCA    0.0436716    0.232407         0.1875          false
+  17 │ Bag50 SR   Evo100 PCA   0.0443781    0.219461         0.1875          false
+  18 │ Ada5 SR    Evo50 SR    -0.403799     0.000391379      0.0625           true
+  19 │ Ada5 SR    Evo100 SR   -0.407246     0.000297334      0.0625           true
+  20 │ Ada5 SR    Bag10 PCA   -0.3773       0.00118376       0.0625           true
+  21 │ Ada5 SR    Bag50 PCA   -0.378586     0.001173         0.0625           true
+  22 │ Ada5 SR    Ada5 PCA    -0.0253814    0.31138          0.625           false
+  23 │ Ada5 SR    Evo50 PCA   -0.391123     0.000606178      0.0625           true
+  24 │ Ada5 SR    Evo100 PCA  -0.390417     0.000594768      0.0625           true
+  25 │ Evo50 SR   Evo100 SR   -0.00344708   0.37966          0.625           false
+  26 │ Evo50 SR   Bag10 PCA    0.0264984    0.24175          0.3125          false
+  27 │ Evo50 SR   Bag50 PCA    0.0252126    0.272838         0.4375          false
+  28 │ Evo50 SR   Ada5 PCA     0.378417     0.000528486      0.0625           true
+  29 │ Evo50 SR   Evo50 PCA    0.0126751    0.66666          1.0             false
+  30 │ Evo50 SR   Evo100 PCA   0.0133815    0.649342         1.0             false
+  31 │ Evo100 SR  Bag10 PCA    0.0299455    0.21203          0.3125          false
+  32 │ Evo100 SR  Bag50 PCA    0.0286597    0.23695          0.4375          false
+  33 │ Evo100 SR  Ada5 PCA     0.381864     0.0003983        0.0625           true
+  34 │ Evo100 SR  Evo50 PCA    0.0161222    0.58465          0.8125          false
+  35 │ Evo100 SR  Evo100 PCA   0.0168286    0.566475         0.8125          false
+  36 │ Bag10 PCA  Bag50 PCA   -0.00128576   0.233401         0.25            false
+  37 │ Bag10 PCA  Ada5 PCA     0.351919     0.000695017      0.0625           true
+  38 │ Bag10 PCA  Evo50 PCA   -0.0138233    0.68699          1.0             false
+  39 │ Bag10 PCA  Evo100 PCA  -0.0131169    0.700529         1.0             false
+  40 │ Bag50 PCA  Ada5 PCA     0.353205     0.000658218      0.0625           true
+  41 │ Bag50 PCA  Evo50 PCA   -0.0125376    0.712933         1.0             false
+  42 │ Bag50 PCA  Evo100 PCA  -0.0118311    0.726721         1.0             false
+  43 │ Ada5 PCA   Evo50 PCA   -0.365742     0.000438701      0.0625           true
+  44 │ Ada5 PCA   Evo100 PCA  -0.365036     0.00040994       0.0625           true
+  45 │ Evo50 PCA  Evo100 PCA   0.000706413  0.628015         0.875           false
+
+AdaBoost (5 stumps, sin reducción), acierto por clase en el fold 5 (batches 9–10):
+6×4 DataFrame
+ Row │ clase  reales  predichas  acierto
+     │ Cat…   Int64   Int64      Float64
+─────┼───────────────────────────────────
+   1 │ 1         601         75     0.04
+   2 │ 2         595       1164     0.77
+   3 │ 3         306          0     0.0
+   4 │ 4         315          8     0.01
+   5 │ 5         438       1250     0.93
+   6 │ 6         427        185     0.29
+
+============================================================
+FASE 6 — Validación experimental: Evaluación final en el conjunto de test
+============================================================
+Cinco mejores combinaciones y modelos compuestos, entrenados con todo el entrenamiento:
+11×4 DataFrame
+ Row │ modelo                                        balanced_acc  accuracy  segundos
+     │ String                                        Float64       Float64   Float64
+─────┼────────────────────────────────────────────────────────────────────────────────
+   1 │ KNN (LDA, K = 10)                                 0.804949  0.8969         0.4
+   2 │ SVM (RFE k = 32, C = 1)                           0.758886  0.813266      24.9
+   3 │ MLP (Pearson k = 64, [100, 50])                   0.928317  0.885364       6.3
+   4 │ Bagging (KNN sin reducción, n = 50)               0.616273  0.778659      37.0
+   5 │ AdaBoost (PCA 95 %)                               0.236111  0.139149       1.0
+   6 │ Random Forest (500 árboles, profundidad 10)       0.756887  0.80173       20.4
+   7 │ Hard Voting (3 SVM, tercios con semilla 104)      0.70206   0.731795      15.6
+   8 │ Stacking (SVM + KNN + MLP → MLP)                  0.791204  0.85292      150.6
+   9 │ XGBoost                                           0.771654  0.824802       8.0
+  10 │ LightGBM                                          0.821048  0.841384       7.7
+  11 │ CatBoost                                          0.775626  0.808219      65.7
+
+============================================================
+FASE 7 — Visualización de resultados
+============================================================
+Pendiente (B4)
+
+============================================================
+FASE 8 — Análisis comparativo
+============================================================
+Pendiente (B3/B5)
+
+============================================================
+FASE 9 — Conclusiones parciales
+============================================================
+Pendiente (B5)

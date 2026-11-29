@@ -1,5 +1,5 @@
 # =============================================================
-#  finales.jl — las cinco mejores combinaciones de Stacking y boosting,
+#  finales.jl — las cinco mejores combinaciones, Stacking y boosting,
 #  entrenados con todo el entrenamiento y evaluados una vez en el test
 # =============================================================
 
@@ -15,11 +15,11 @@ function mejorKNN()
 end
 
 function mejorSVM()
-    return RedClasificacion(filtro = RFEFilter(k = 16), clasificador = SVM(cost = 1.0))
+    return RedClasificacion(filtro = RFEFilter(k = 32), clasificador = SVM(cost = 1.0))
 end
 
 function mejorMLP()
-    filtro = CorrelacionFilter(metodo = :spearman)
+    filtro = CorrelacionFilter(metodo = :pearson)
     filtro.k = 64
     mlp = nuevoMLP()
     mlp.builder = CapasMLP([100, 50])
@@ -37,9 +37,9 @@ function mejorAdaBoost()
 end 
 
 cincoMejores() = [("KNN (LDA, K = 10)", mejorKNN()),
-                    ("SVM (RFE k = 16, C = 1)", mejorSVM()),
-                    ("MLP (Spearman k = 64, [100, 50])", mejorMLP()),
-                    ("Bagging (n = 10)", mejorBagging()),
+                    ("SVM (RFE k = 32, C = 1)", mejorSVM()),
+                    ("MLP (Pearson k = 64, [100, 50])", mejorMLP()),
+                    ("Bagging (KNN sin reducción, n = 50)", mejorBagging()),
                     ("AdaBoost (PCA 95 %)", mejorAdaBoost())]
 
 # Stacking: base = SVM + KNN + MLP; metaclasificador = MLP.
@@ -60,7 +60,7 @@ modelosCompuestos() = vcat([("Random Forest (500 árboles, profundidad 10)", nue
                            boostings())
 
 """
-Entreno de cada modelo con todo el train y medición del del balanced_accuracy y accuracy en test.
+Entreno de cada modelo con todo el train y medición del balanced_accuracy y accuracy en test.
 """
 function evaluacionFinal(modelos, Xtrain, ytrain, Xtest, ytest)
     res = DataFrame(modelo = String[], balanced_acc = Float64[], accuracy = Float64[], segundos = Float64[])

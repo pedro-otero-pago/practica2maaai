@@ -1,5 +1,83 @@
-% Memoria · Resultados experimentales (B2/B3)
+% Memoria · Resultados experimentales (B2-B3/Lucas)
 \section{Resultados experimentales}
 \label{sec:resultados}
 
-Pendiente.
+En la evaluación de las máquinas de vectores de soporte (SVM), el parámetro de regularización
+$C = 0{,}1$ obtiene de forma sistemática los peores resultados en las diferentes configuraciones
+probadas (Tabla~\ref{tab:svm}). Esto indica que se aplica una penalización excesiva, que impide
+al modelo ajustarse correctamente a las fronteras de decisión de los seis gases. Empleando
+$C = 1$, la selección con RFE ($k = 32$) alcanza el mejor resultado con 0,794 de \emph{balanced
+accuracy}, obteniendo mejores resultados que el modelo base sin filtro. Por lo tanto,
+entendemos que conservar un subconjunto intermedio de variables logra mitigar el ruido y la
+redundancia del arreglo, sin llegar a perder capacidad discriminativa. No obstante, con
+$C = 1$, una poda más agresiva ($k = 16$) empeora el rendimiento (0,760 frente a 0,794 con
+$k = 32$), por lo que una reducción extrema supone la pérdida de información relevante y
+necesaria para distinguir compuestos en la clasificación.
+
+\begin{table}[h]
+\centering
+\small
+\caption{SVM: media de los cinco folds de validación temporal (balanced accuracy y accuracy)
+según el filtro, el número de variables $k$ y el parámetro $C$.}
+\label{tab:svm}
+\begin{tabular}{lccrr}
+\hline
+Filtro & $k$ & $C$ & Balanced accuracy & Accuracy \\
+\hline
+Sin filtro & --- & 0,1 & 0,669 & 0,630 \\
+Sin filtro & --- & 0,5 & 0,741 & 0,705 \\
+Sin filtro & --- & 1,0 & 0,768 & 0,735 \\
+\hline
+RFE & 16 & 0,1 & 0,713 & 0,725 \\
+RFE & 16 & 0,5 & 0,771 & 0,783 \\
+RFE & 16 & 1,0 & 0,760 & 0,795 \\
+RFE & 32 & 0,1 & 0,724 & 0,710 \\
+RFE & 32 & 0,5 & 0,784 & 0,783 \\
+RFE & 32 & 1,0 & 0,794 & 0,794 \\
+RFE & 64 & 0,1 & 0,702 & 0,675 \\
+RFE & 64 & 0,5 & 0,768 & 0,747 \\
+RFE & 64 & 1,0 & 0,784 & 0,759 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Reducción por proyección con KNN}
+\label{sec:resReduccion}
+
+En cuanto a las técnicas de reducción por proyección evaluadas con el clasificador fijo (KNN
+con $K = 10$), es el LDA (análisis discriminante lineal) el que obtiene la mejor marca de la
+comparativa global de esta sección (0,800 de \emph{balanced accuracy}; Tabla~\ref{tab:reduccion}).
+LDA busca condensar la respuesta conjunta de los sensores para la clasificación basada en
+instancias. PCA por otro lado empeora en sus configuraciones respecto al modelo base
+(indicando que las direcciones de mayor varianza global en las lecturas no coinciden
+necesariamente con las divisiones óptimas entre gases). Con el peor rendimiento obtenido
+encontramos a ICA, donde la mayoría de las configuraciones probadas no converge, y en las que
+sí lo hace obtiene resultados muy pobres comparados con el resto de opciones. Con un resultado
+inferior, se le suma que esta versión convergente apenas aporta información y contexto
+dimensional respecto a las variables del dataset. Así, cerramos el apartado descartando esta
+técnica para las pruebas posteriores del proyecto.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Reducción por proyección con KNN ($K = 10$): media de los cinco folds de validación
+temporal. Las configuraciones de ICA que no convergen se indican como <<no converge>>.}
+\label{tab:reduccion}
+\begin{tabular}{llrrl}
+\hline
+Reducción & Parámetro & Balanced accuracy & Accuracy & Estado \\
+\hline
+PCA & varianza = 0,95 & 0,732 & 0,714 & ok \\
+PCA & varianza = 0,99 & 0,766 & 0,737 & ok \\
+LDA & $\mathrm{regcoef} = 10^{-6}$ & 0,777 & 0,746 & ok \\
+LDA & $\mathrm{regcoef} = 10^{-3}$ & 0,800 & 0,781 & ok \\
+LDA & $\mathrm{regcoef} = 10^{-1}$ & 0,759 & 0,771 & ok \\
+ICA & 5 componentes   & --- & --- & no converge \\
+ICA & 10 componentes  & --- & --- & no converge \\
+ICA & 20 componentes  & --- & --- & no converge \\
+ICA & 40 componentes  & --- & --- & no converge \\
+ICA & 60 componentes  & --- & --- & no converge \\
+ICA & 100 componentes & 0,602 & 0,559 & ok \\
+\hline
+\end{tabular}
+\end{table}

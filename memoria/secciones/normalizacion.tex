@@ -2,4 +2,62 @@
 \subsection{Normalización Min--Max}
 \label{sec:normalizacion}
 
-Pendiente.
+En la clasificación multiclase de los 6 gases, las 128 características extraídas de los 16
+sensores presentan amplitudes dispares, por lo que aplicamos un normalizador Min--Max (una
+técnica de procesamiento que reescala linealmente cada variable a un rango común) para evitar
+que los sensores con valores mayores dominen el cálculo de distancias. Con esto se igualan las
+escalas de las variables, aunque, como mencionamos más abajo, la normalización no corrige el
+efecto de la deriva por sí sola. En este caso, cada tipo de sensor trabaja con amplitudes
+diferentes y no normalizadas, algunos sensores con una respuesta mayor pueden ocultar
+información de otros sensores igual de relevantes y/o discriminantes. Por ejemplo, en el
+conjunto de entrenamiento el rango mediano de \texttt{DR} es de unos 84\,500, frente a unos 40
+en \texttt{absDR}, 119 en las \texttt{EMAi} y 72 en las \texttt{EMAd}. Por esto, sin normalizar
+\texttt{DR} dominaría cualquier distancia euclídea.
+
+Los principales modelos afectados por la aplicación de esta normalización son los modelos
+basados en distancias o actualizaciones mediante gradiente entre otros (como KNN, SVM o el
+MLP). El Min--Max global no resuelve por sí solo la deriva temporal. Así es que, cuando los
+valores futuros (posteriores al conjunto de entrenamiento) se salen del rango inicial,
+aparecen valores menores que 0 o mayores que 1. Cuanto menor es la cantidad de información
+temporal cubierta, más estrecho es el rango aprendido.
+
+La fórmula del normalizador,
+\[
+  x' = \mathrm{lower} + \frac{x - \min_j}{\max_j - \min_j}\,(\mathrm{upper} - \mathrm{lower}),
+\]
+nos indica su propiedad como transformador determinista (reescala linealmente cada una de las
+128 variables de forma independiente). Al ser un modelo no supervisado, su aprendizaje es
+estadístico (aprende dos escalares por cada característica en el conjunto de entrenamiento,
+$[\min_j, \max_j]$). En Julia, su aplicación es en forma de nodo propio para poder
+implementarlo en un pipeline y que se ajuste de forma separada por cada fold (así evitamos
+\emph{data leakage} y nos aseguramos que los mínimos y máximos se calculen sobre cada
+partición de train diferente).
+
+Su implementación se sitúa justo después del imputador (Sección~\ref{sec:ausentes}) y antes
+del filtrado y reducción de características, cuando los hay. El normalizador necesita la
+matriz numérica completa que se genera a partir de la imputación. Los datos de su ajuste son
+los datos de entrenamiento de cada fold, aplicando las transformaciones a los folds de
+validación. Con esto, impedimos que las distribuciones o valores de los conjuntos de
+validación o test influyan en el cálculo de mínimos y máximos aprendidos, estimando a priori
+la capacidad de generalización respecto a una deriva futura. En la evaluación final, el
+normalizador se ajusta con las mediciones del conjunto de entrenamiento. Con esto, los
+mínimos y máximos extraídos se aplicarán sobre los datos de test, evitando que este conjunto
+intervenga sobre valores aprendidos y permitiendo estimar el comportamiento ante datos
+futuros (la deriva).
+
+Como el normalizador aprende sus límites a partir de los datos de entrenamiento, la deriva de
+los sensores puede provocar valores fuera del intervalo en etapas posteriores. Si una
+observación cae fuera del rango fijado, la transformación lineal extrapola sin restricciones,
+generando valores mayores a 1 o menores que 0 respectivamente. No se recortan los valores
+fuera de $[0,1]$ porque son justo esos los que indican que los datos futuros se alejan de los
+de entrenamiento. Recortar estos valores ocultaría la magnitud de la deriva que se quiere
+evaluar. En validación, la fracción de celdas fuera de $[0,1]$ oscila entre el 0,03~\% y el
+1,13~\% según el fold, con los valores más altos en los dos primeros (0,80~\% y 1,13~\%), cuyo
+rango se aprende con solo 444 y 1\,663 mediciones; en el test final es del 0,19~\%, con
+valores entre $-0{,}455$ y $1{,}184$.
+
+El Min--Max tiene dos limitaciones. La primera es que depende de los extremos observados en
+entrenamiento (un solo valor extremo amplía el rango y comprime el resto de valores de esa
+variable). La segunda son las columnas constantes ($\min_j = \max_j$), para las que la fórmula
+no está definida. En ninguno de los cinco folds ni en el ajuste final hay columnas
+constantes, por lo que no se llega a activar ninguna protección respecto a esta posibilidad.

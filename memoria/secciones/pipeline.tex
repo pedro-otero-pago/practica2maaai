@@ -2,4 +2,108 @@
 \section{Descripción del pipeline experimental}
 \label{sec:pipeline}
 
-Pendiente.
+% Introducción del filtro RFE, la reducción con proyección, ICA y reintentos (Lucas)
+\subsection{Filtro RFE}
+\label{sec:rfe}
+
+El filtro RFE es un algoritmo de selección de variables tipo \emph{wrapper} que empleamos para
+identificar las características más relevantes de un conjunto de datos. A partir del
+entrenamiento de un modelo predictivo, la evaluación de relevancia y eliminación de
+características, buscamos utilizar esta eliminación con el fin de eliminar las variables
+redundantes e inestables frente al envejecimiento de los sensores. Así, conseguimos reducir el
+sobreajuste e identificamos qué métricas son realmente necesarias para clasificar los gases con
+precisión a lo largo del tiempo.
+
+Este método se emplea con el fin de descartar el 50~\% de las variables menos relevantes por
+iteración, buscando alcanzar un subconjunto final de tamaño $k$. En cada ronda, entrenamos el
+modelo con las características activas y calculamos la relevancia de cada una con los valores
+absolutos de sus coeficientes respecto a todas las clases. Una vez se elimina la mitad inferior
+con menor peso acumulado, el proceso se repite iterativamente. Esta sección se integra en el
+pipeline tras el escalado (normalizador Min--Max), para garantizar que las variables comparten
+una misma escala global y sus coeficientes son directamente comparables. La fuga de datos se ha
+combatido ajustando el selector exclusivamente con los datos del entrenamiento por cada fold de
+la validación cruzada; se han evaluado subconjuntos finales de tamaño $k = 16$, $32$ y $64$.
+
+\subsection{Reducción por proyección}
+\label{sec:reduccion}
+
+Para complementar los filtros, se han implementado y probado técnicas de reducción diferentes y
+se han evaluado las distintas metodologías según los diferentes enfoques de su proyección. PCA
+se ha probado con el 95 y el 99~\% de la varianza, LDA con coeficientes de regularización de
+$10^{-6}$, $10^{-3}$ y $10^{-1}$ e ICA evaluando entre 5 y 100 componentes. Todas estas
+transformaciones se han evaluado de la mano de un clasificador fijo (KNN con $K = 10$). Este
+clasificador evita que el modelo dependa de parámetros de entrenamiento iterativos de la
+distribución de los datos (basa la clasificación en geometría y distancia local del espacio).
+
+Dentro del flujo del pipeline (imputador KNN $\rightarrow$ Min--Max $\rightarrow$ [filtro]
+$\rightarrow$ [reducción] $\rightarrow$ clasificador), Min--Max se ajusta con los datos de
+entrenamiento de cada fold. Este orden es imprescindible para que PCA no quede dominado por
+variables de gran magnitud, evita que ICA opere sobre escalas descompensadas y aporta un
+balance frente al parámetro de regularización en LDA.
+
+\subsection{Tolerancia a fallos: ICA con reintentos}
+\label{sec:icareintentos}
+
+Con el objetivo de mostrar un log de resultados continuos, se ha aplicado un sistema de
+tolerancia a fallos con la clase \texttt{ICAReintentos}. La realidad es que FastICA, por
+diseño, puede provocar problemas de falta de convergencia en algunas configuraciones. Por ello,
+se reintenta el ajuste hasta un máximo de 10 veces variando la semilla aleatoria, y en caso de
+no obtener un resultado satisfactorio, \texttt{evaluarRejillaSegura} anota la incidencia y la
+registra como \texttt{no converge}.
+
+\subsection{Evaluación final y modelos compuestos}
+\label{sec:evalFinal}
+
+A la hora de realizar la evaluación final de los modelos sobre el conjunto de prueba, se ha
+entrenado cada configuración seleccionada utilizando las 12.485 instancias del conjunto de
+entrenamiento y se ha evaluado una única vez sobre las 1.387 muestras reservadas para test
+(Sección 4.1. Holdout). Lo que se explica respecto al reparto de entrenamiento y su muestras es
+lo siguiente (2.484 muestras de etanol, 2.856 de etileno, 1.247 de amoníaco, 1.575 de
+acetaldehído, 2.764 de acetona y 1.559 de tolueno). La distribución en test se menciona en la
+sección comparativa.
+
+Para valorar la eficacia y el rendimiento de los clasificadores de forma individual, estos
+predicen la clase más probable en test y se registran las métricas de balanced\_accuracy y
+accuracy junto con el tiempo de entrenamiento en segundos (proceso ya mencionado en otras
+secciones). El conjunto de test no se ha utilizado para la toma de decisiones de selección ni
+para la aplicación de contrastes estadísticos sobre sus resultados.
+
+Para la fase final del criterio comparativo, se han seleccionado las 5 configuraciones con la
+mejor balanced\_acc durante la validación temporal (Sección 4.2).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Configuración seleccionada de cada modelo y su \emph{balanced accuracy} en la validación
+temporal.}
+\label{tab:cincoMejores}
+\begin{tabular}{llr}
+\hline
+Modelo & Configuración & Balanced accuracy \\
+\hline
+KNN & LDA (regcoef = 1e-3), K = 10 & 0.800 \\
+SVM & RFE k = 32, C = 1 & 0.794 \\
+MLP & Filtro de Pearson k = 64, capas [100, 50] & 0.745 \\
+Bagging & KNN (K = 5), n = 50, sin reducción & 0.778 \\
+AdaBoost & PCA 95 \%, 5 stumps & 0.368 \\
+\hline
+\end{tabular}
+\end{table}
+
+Paralelamente, hemos llevado a cabo la construcción de un modelo tipo Stacking compuesto. Como
+clasificadores base usamos las configuraciones con mejores resultados de SVM, KNN y MLP ya
+recogidas y detallada anteriormente. Las predicciones de los modelos base usadas para el
+entrenamiento del metaclasificador (usamos una MLP con una capa oculta de 50 neuronas) se
+generan a partir de una CV de 5 folds sin barajar (distinta del esquema temporal de la
+Sección 4.2).
+La integración de este esquema estructural en el flujo se ha llevado a cabo de forma sencilla,
+aprovechando que en RedClasificacion declaramos de forma explícita los tipos de entrada y salida
+(lo encapsulamos como un modelo base más).
+
+Para la evaluación final se han incorporado otros modelos mencionados en la sección comparativa
+(Sección 7.1) como los algoritmos de GradientBoosting o los modelos de Randon Forest y Hard
+Voting.
+Como nota extra, cabe declarar que para asegurar la reproducibilidad de los experimentos se ha
+fijado la semilla 104 en la fase de train de MLP, Bagging y AdaBoost. Con todo esto, insistimos
+en que los resultados de modelos como SVM y Stacking pueden sufrir ligeras variaciones entre
+ejecuciones.

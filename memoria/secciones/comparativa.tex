@@ -1,5 +1,78 @@
-% Memoria · Comparativa de modelos (B3)
+% Memoria · Comparativa de modelos (B3/Lucas)
 \section{Comparativa de modelos}
 \label{sec:comparativa}
 
-Pendiente.
+\subsection{Resultados en test}
+\label{sec:resTest}
+
+A lo largo del desarrollo del programa clasificador del dataset se han ido probando distintos
+modelos y configuraciones, con el objetivo de obtener una solución de cara al estudio y
+aprendizaje del drift de los datos del dominio (predicción de escenarios futuros). Para
+cuantificar/valorar los modelos y estudiar su eficacia, usamos las medidas de balanced\_accuracy
+(media de las recall por clases) y accuracy, así como el tiempo de ajuste en segundos.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Resultados en el conjunto de test, ordenados por \emph{balanced accuracy}. El tiempo es
+el de ajuste con todo el conjunto de entrenamiento.}
+\label{tab:test}
+\begin{tabular}{lrrr}
+\hline
+Modelo & Balanced accuracy & Accuracy & Tiempo (s) \\
+\hline
+MLP & 0.928 & 0.885 & 6.3 \\
+LightGBM & 0.821 & 0.841 & 7.7 \\
+KNN & 0.805 & 0.897 & 0.4 \\
+Stacking & 0.791 & 0.853 & 150.6 \\
+CatBoost & 0.776 & 0.808 & 65.7 \\
+XGBoost & 0.772 & 0.825 & 8.0 \\
+SVM & 0.759 & 0.813 & 24.9 \\
+Random Forest & 0.757 & 0.802 & 20.4 \\
+Hard Voting & 0.702 & 0.732 & 15.6 \\
+Bagging & 0.616 & 0.779 & 37.0 \\
+AdaBoost & 0.236 & 0.139 & 1.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Durante la ordenación de modelos según la balanced\_accuracy en test, el mejor registro fue
+obtenido por MLP (0.928), seguido de LightGBM y KNN ambos superando ligeramente el 0.800.
+Stacking, algunos Boosters, SVM y Random Forest quedaban detrás, acoplados en un rango muy
+pequeño (por lo que no saltamos a conclusiones sobre la comparativa interna de este grupo
+``rezagado''). Hard Voting y Bagging quedaron descolgados pero con resultados decentes
+($>$v0.600), mientras que AdaBoost obtuvo 0.236 de la métrica, lo que la deja claramente como el
+peor modelo.
+
+La comprensión y comparativa de ambas métricas pareadas nos obliga a considerar las diferencias
+en la distribución de clases entre entrenamiento y prueba (Sección 4.1. Holdout). Mientras que
+ciertos gases representan una gran cantidad de los datos en entrenamiento, ven una caída radical
+en su representación sobre el conjunto de test (es el caso del etanol y el etileno). Por
+contra, el amoníaco y el acetaldehído experimentan el efecto inverso. Dado el reducido soporte
+del etanol y el etileno en test, los fallos en estas dos clases lastran desproporcionadamente la
+balanced\_accuracy frente a la accuracy global (lo que se puede observar en los resultados de
+todos los clasificadores excepto MLP).
+
+El modelo de stacking obtiene una balanced\_accuracy en test de 0.791, un valor superior al
+obtenido por la SVM de forma individual (0.759), aunque se ve superado por otros clasificadores
+base comop KNN y MLP (el ensamblado no mejora el rendimiento de su mejor componente
+individual). AdaBoost por su parte fracasa de forma clara (unos resultados realmente bajos que
+concuerdan con el comportamiento observado durante la validación temporal). Estos resultados se
+vieron en el quinto fold de validación (Sección 4.2), donde el modelo concentró la amplia
+mayoría de sus predicciones en dos clases, rebajando así de manera radical sus resultados en las
+tasas de acierto por clases.
+
+Los métodos de Gradient Boosting han sido liderados en resultados por LightGBM (0.821 de
+balanced\_accuracy), seguido por CatBoost (0.776) y XGBoost (0.772).
+En el nivel de coste computacional, LightGBM y XGBoost son relativamente baratos y ambos
+similares (manteniendo un tiempo de entrenamiento reducido). Por su parte, CatBoost es cerca de
+10 veces más costoso en este aspecto. Los extremos del coste temporal en los modelos probados son
+KNN con un entrenamiento extremadamente veloz, y Stacking que cae debido al entrenamiento
+mediante CV interna de sus modelos base.
+
+Como anotación, aclaramos que los resultados y análisis se han obtenido a partir de una única
+evaluación, por lo que esta discusión carece de contraste estadístico, que nos podría
+reforzar/descartar las ideas extraidas a partir de la evaluación y las diferencias observadas.
+Añadiendo y complementando a esta sección de análisis se encuentra la (sección 8. deriva), donde
+se tratan las variaciones notables entre el rendimiento en validación temporal y test así como el
+análisis puntual sobre detalles algunos modelos mencionados aquí.

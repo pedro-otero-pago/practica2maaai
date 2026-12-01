@@ -2,4 +2,68 @@
 \subsection{Validación cruzada por batches}
 \label{sec:validacion}
 
-Pendiente.
+En la implementación del clasificador del dominio de gases, el problema más relevante a
+solucionar es la deriva de los sensores con el tiempo. Las mediciones del dataset, tomadas en
+un periodo de tiempo extendido, nos permiten observar un cambio progresivo en la respuesta de
+los sensores. El uso de una \emph{cross validation} temporal es una estrategia de evaluación en
+la que podemos juzgar los modelos teniendo en cuenta el orden cronológico de la información que
+aportan los datos en batches. Es importante entender que usando esta configuración evitamos
+mezclar datos pasados y <<futuros>> de forma aleatoria, y la estimación del rendimiento no se
+ve favorecida por datos posteriores a los de entrenamiento. Las mediciones muestran el
+comportamiento de los sensores durante un periodo largo, donde las respuestas ante un mismo gas
+varían. Así, la evaluación imita el uso real del modelo, que se entrena con datos pasados y se
+aplica a datos futuros.
+
+La implementación de la validación cruzada en el trabajo es la siguiente. El enunciado exige
+una validación cruzada 5-Fold que respete la estructura temporal. Como el batch 1 solo puede
+usarse para entrenar, quedan nueve batches validables (del 2 al 10), que se agrupan en cinco
+bloques consecutivos: $[2]$, $[3,4]$, $[5,6]$, $[7,8]$ y $[9,10]$. Esta agrupación evita
+validar de forma aislada batches muy pequeños (los batches 4, 5 y 8 tienen 161, 197 y 294
+mediciones). No garantiza, en cambio, que todas las clases estén presentes en cada bloque,
+como se ve más abajo en el fold 2. Como cada fold entrena solo con batches anteriores al
+bloque de validación, ninguna medición de un mismo batch aparece a la vez en entrenamiento y
+validación, tal como exige el enunciado. Cada fold entrena con todos los batches anteriores al
+bloque que valida (ventana creciente), de modo que el conjunto de entrenamiento crece de 444 a
+9\,803 mediciones, como se puede ver en la Tabla~\ref{tab:folds}.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Folds de la validación cruzada temporal: batches y mediciones de entrenamiento y de
+validación, y clases ausentes en validación.}
+\label{tab:folds}
+\begin{tabular}{cccrrc}
+\hline
+Fold & Batches de train & Batches de validación & Filas de train & Filas de validación & Clase ausente en validación \\
+\hline
+1 & 1    & 2    &    444 & 1\,219 & --- \\
+2 & 1--2 & 3--4 & 1\,663 & 1\,737 & 6 (tolueno) \\
+3 & 1--4 & 5--6 & 3\,400 & 2\,496 & --- \\
+4 & 1--6 & 7--8 & 5\,896 & 3\,907 & --- \\
+5 & 1--8 & 9--10 & 9\,803 & 2\,682 & --- \\
+\hline
+\end{tabular}
+\end{table}
+
+Respecto a las propiedades del esquema probado debemos resaltar las consecuencias de
+implementar esta arquitectura. El batch 1 no se usa nunca para validar, ya que no contamos con
+datos anteriores. Respecto a los datos, desde el primer momento el test queda aislado por
+construcción (Sección~\ref{sec:holdout}), porque los folds se construyen solo con las filas de
+entrenamiento. Además, la función \texttt{comprobarFolds} calcula las clases ausentes en la
+validación de cada fold. Como ejemplo, el fold 2 no contiene tolueno en el conjunto de
+validación, ya que los batches 3 y 4 no tienen ninguna medición de esa clase (Sección~1.5). En
+este fold, al no haber tolueno en validación, la balanced accuracy queda calculada sobre las
+cinco clases que sí están representadas (no se penaliza la ausencia, pero ese fold no puede
+medir el rendimiento en tolueno). La puntuación de cada modelo se ha dado a partir de la media
+simple de la balanced accuracy de los cinco folds. Es decir, todos pesan igual aunque sus
+tamaños de entrenamiento y de validación sean distintos. Para asegurar la correcta ejecución de
+la técnica, el esquema de la validación cruzada se verifica antes de su utilización (el programa
+se detiene si falla alguna de las tres comprobaciones implementadas).
+
+El uso de la validación cruzada dentro del pipeline se basa en obtener el mejor modelo por la
+media entre folds, en base a los pares de train y validación valorados. Aunque esta
+implementación evita la fuga de datos futuros, el Stacking usa una validación cruzada de 5
+folds sin barajar (por lo que no sigue el orden temporal). Por esto, algunos modelos base se
+entrenan con bloques posteriores a los que validan. Con todo esto, entendemos que con este
+diseño logramos reproducir el escenario real de predecir el futuro con datos pasados. Como
+mejora futura, se podría barajar el uso de un remuestreo temporal dentro del propio ensamblado.

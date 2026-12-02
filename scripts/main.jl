@@ -253,7 +253,7 @@ fase(6, "Validación experimental: Evaluación final en el conjunto de test")
 println("Cinco mejores combinaciones y modelos compuestos, entrenados con todo el entrenamiento:")
 yTest = yTodo[idxTest]
 Random.seed!(104)
-resFinal = evaluacionFinal(vcat(cincoMejores(), modelosCompuestos()), X, y, Xtest, yTest)
+resFinal = evaluacionFinal(vcat(cincoMejores(), modelosCompuestos(folds)), X, y, Xtest, yTest)
 show(resFinal; allrows = true, allcols = true, truncate = 0)
 println()
 

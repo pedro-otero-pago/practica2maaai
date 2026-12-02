@@ -42,6 +42,7 @@ include(joinpath(@__DIR__, "..", "src", "modelos", "mlp.jl"))
 include(joinpath(@__DIR__, "..", "src", "ensembles", "ensembles.jl"))
 include(joinpath(@__DIR__, "..", "src", "modelos", "finales.jl"))
 include(joinpath(@__DIR__, "..", "src", "ensembles", "votacion.jl"))
+include(joinpath(RAIZ, "src", "importancia.jl"))
 include(joinpath(RAIZ, "src", "estadistica.jl"))
 
 # --- Utilidad para el log -----------------------------------------
@@ -261,6 +262,39 @@ fase(7, "Visualización de resultados")
 println("Proyecciones 2D (PCA, LDA, ICA), ajustadas solo con el entrenamiento y aplicadas al test:")
 visualizarProyecciones(Ztrain, Ztest, y, yTest, joinpath(RESULTS, "figuras"))
 println("Figuras en results/figuras/ (círculos = train, triángulos = test)")
+
+println("\nSignificación de las variables: Random Forest (impureza de Gini) y XGBoost (ganancia),")
+println("entrenados con el entrenamiento imputado; importancias normalizadas para que sumen 1.")
+nombresVar = names(XtrainImp)
+rfG = importancia(nuevoRFImportancia(),  XtrainImp, y)
+xgG = importancia(nuevoXGBImportancia(), XtrainImp, y)
+impG = tablaImportancia(rfG, xgG, nombresVar)
+println("\nLas 20 variables más importantes (ordenadas por la media de ambos modelos):")
+show(first(impG, 20); allrows = true, allcols = true, truncate = 0)
+println("\n\nCorrelación de Spearman entre las importancias de RF y XGBoost: ", round(corspearman(rfG, xgG), digits = 3))
+
+bT = limpio.batch[idxTrain]
+Mrf, bs = importanciaPorBatch(nuevoRFImportancia,  XtrainImp, y, bT)
+Mxg, _  = importanciaPorBatch(nuevoXGBImportancia, XtrainImp, y, bT)
+println("\nEstabilidad entre batches, Random Forest (Spearman con la importancia global y variables comunes en el top 10):")
+show(estabilidad(Mrf, bs, rfG); allrows = true)
+println("\n\nEstabilidad entre batches, XGBoost:")
+show(estabilidad(Mxg, bs, xgG); allrows = true)
+println("\n\nVariables que XGBoost no usa en cada batch: ", vec(sum(Mxg .== 0, dims = 1)))
+
+sensores = ["S$(lpad(s, 2, '0'))" for s in 1:NUM_SENSORES]
+println("\nImportancia por sensor y batch (Random Forest):")
+show(tablaAgregada(porSensor(Mrf), sensores, bs); allrows = true, allcols = true)
+println("\n\nImportancia por tipo de característica y batch (Random Forest):")
+show(tablaAgregada(porCaracteristica(Mrf), CARACTERISTICAS, bs); allrows = true, allcols = true)
+println()
+
+carpeta = joinpath(RESULTS, "figuras")
+figuraTopVariables(impG, 20, joinpath(carpeta, "importancia_top20.png"))
+figuraMapa(porSensor(Mrf), sensores, bs, "Importancia por sensor y batch (Random Forest)", joinpath(carpeta, "importancia_sensor_rf.png"))
+figuraMapa(porSensor(Mxg), sensores, bs, "Importancia por sensor y batch (XGBoost)",       joinpath(carpeta, "importancia_sensor_xgb.png"))
+figuraMapa(porCaracteristica(Mrf), CARACTERISTICAS, bs, "Importancia por característica y batch (Random Forest)", joinpath(carpeta, "importancia_caract_rf.png"))
+println("Figuras de importancia en results/figuras/ (importancia_*.png)")
 
 fase(8, "Análisis comparativo")
 println("Pendiente (B3/B5)")

@@ -21,7 +21,8 @@ mutable struct ICAReintentos <: MMI.Unsupervised
     intentos::Int
     semilla::Int
 end
-ICAReintentos(; outdim = 10, maxiter = 1000, tol = 1e-4, intentos = 10, semilla = 104) =
+# tolerancia 0,1 por indicación del profesor: con la de por defecto (casi cero) FastICA no converge en la mayoría de configuraciones
+ICAReintentos(; outdim = 10, maxiter = 1000, tol = 0.1, intentos = 10, semilla = 104) =
     ICAReintentos(outdim, maxiter, tol, intentos, semilla)
 
 function MMI.fit(m::ICAReintentos, verbosity, X)

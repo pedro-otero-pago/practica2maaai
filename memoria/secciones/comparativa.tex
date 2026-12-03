@@ -21,28 +21,27 @@ el de ajuste con todo el conjunto de entrenamiento.}
 \hline
 Modelo & Balanced accuracy & Accuracy & Tiempo (s) \\
 \hline
-MLP & 0.928 & 0.885 & 6.3 \\
-LightGBM & 0.821 & 0.841 & 7.7 \\
-KNN & 0.805 & 0.897 & 0.4 \\
-Stacking & 0.791 & 0.853 & 150.6 \\
-CatBoost & 0.776 & 0.808 & 65.7 \\
+MLP & 0.911 & 0.858 & 6.6 \\
+LightGBM & 0.821 & 0.841 & 8.0 \\
+Stacking & 0.808 & 0.877 & 156.3 \\
+KNN & 0.805 & 0.897 & 0.5 \\
+CatBoost & 0.776 & 0.808 & 79.2 \\
 XGBoost & 0.772 & 0.825 & 8.0 \\
-SVM & 0.759 & 0.813 & 24.9 \\
-Random Forest & 0.757 & 0.802 & 20.4 \\
-Hard Voting & 0.702 & 0.732 & 15.6 \\
-Bagging & 0.616 & 0.779 & 37.0 \\
+Random Forest & 0.757 & 0.802 & 22.6 \\
+Hard Voting & 0.721 & 0.741 & 17.8 \\
+SVM & 0.660 & 0.795 & 25.9 \\
+Bagging & 0.616 & 0.779 & 34.4 \\
 AdaBoost & 0.236 & 0.139 & 1.0 \\
 \hline
 \end{tabular}
 \end{table}
 
 Durante la ordenación de modelos según la balanced\_accuracy en test, el mejor registro fue
-obtenido por MLP (0.928), seguido de LightGBM y KNN ambos superando ligeramente el 0.800.
-Stacking, algunos Boosters, SVM y Random Forest quedaban detrás, acoplados en un rango muy
-pequeño (por lo que no saltamos a conclusiones sobre la comparativa interna de este grupo
-``rezagado''). Hard Voting y Bagging quedaron descolgados pero con resultados decentes
-($>$v0.600), mientras que AdaBoost obtuvo 0.236 de la métrica, lo que la deja claramente como el
-peor modelo.
+obtenido por MLP (0.911), seguido de LightGBM, Stacking y KNN, los tres superando 0,800.
+CatBoost, XGBoost y Random Forest quedaban detrás, acoplados en un rango muy pequeño (por 
+lo que no saltamos a conclusiones sobre la comparativa interna de este grupo ``rezagado'').
+Hard Voting (0.721), SVM (0.660) y Bagging (0.616) quedaron descolgados pero con resultados decentes, 
+mientras que AdaBoost obtuvo 0.236 de la métrica, lo que la deja claramente como el peor modelo.
 
 La comprensión y comparativa de ambas métricas pareadas nos obliga a considerar las diferencias
 en la distribución de clases entre entrenamiento y prueba (Sección 4.1. Holdout). Mientras que
@@ -51,16 +50,16 @@ en su representación sobre el conjunto de test (es el caso del etanol y el etil
 contra, el amoníaco y el acetaldehído experimentan el efecto inverso. Dado el reducido soporte
 del etanol y el etileno en test, los fallos en estas dos clases lastran desproporcionadamente la
 balanced\_accuracy frente a la accuracy global (lo que se puede observar en los resultados de
-todos los clasificadores excepto MLP).
+todos los clasificadores excepto MLP y AdaBoost).
 
-El modelo de stacking obtiene una balanced\_accuracy en test de 0.791, un valor superior al
-obtenido por la SVM de forma individual (0.759), aunque se ve superado por otros clasificadores
-base comop KNN y MLP (el ensamblado no mejora el rendimiento de su mejor componente
-individual). AdaBoost por su parte fracasa de forma clara (unos resultados realmente bajos que
-concuerdan con el comportamiento observado durante la validación temporal). Estos resultados se
-vieron en el quinto fold de validación (Sección 4.2), donde el modelo concentró la amplia
-mayoría de sus predicciones en dos clases, rebajando así de manera radical sus resultados en las
-tasas de acierto por clases.
+El modelo de stacking obtiene una balanced\_accuracy en test de 0.808, un valor superior al
+obtenido por la SVM de forma individual (0.660), aunque se ve superado por el MLP (0.911), 
+otro de sus clasificadores base, y queda prácticamente igualado con el KNN (0.805): el ensamblado
+no mejora el rendimiento de su mejor componente individual. AdaBoost por su parte fracasa de forma clara
+(unos resultados realmente bajos que concuerdan con el comportamiento observado durante la 
+validación temporal). Estos resultados se vieron en el quinto fold de validación (Sección 4.2),
+donde el modelo concentró la amplia mayoría de sus predicciones en dos clases, rebajando así de
+manera radical sus resultados en las tasas de acierto por clases.
 
 Los métodos de Gradient Boosting han sido liderados en resultados por LightGBM (0.821 de
 balanced\_accuracy), seguido por CatBoost (0.776) y XGBoost (0.772).

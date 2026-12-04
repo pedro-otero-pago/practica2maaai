@@ -2,4 +2,71 @@
 \subsection{Partición holdout temporal}
 \label{sec:holdout}
 
-Pendiente.
+Se ha seguido el enunciado, el cual pide que se realice una partición de tal manera que se reserve el 10\,\% de
+los datos como test (holdout) para la evaluación final. Se ha realizado de manera temporal, es decir, el test
+corresponde a las mediciones más recientes, no a una muestra aleatoria. Teniendo 13\,872 mediciones tras hacer
+la limpieza, el 10\,\% son 1\,387 de test y 12\,485 de entrenamiento.
+
+El motivo por el cual se ha hecho temporal reside en que los datos están ordenados en el tiempo (36 meses,
+10 batches) y tienen deriva, es decir, una degradación que da como resultado mediciones distintas a lo largo del
+tiempo. Entonces, el uso real es entrenar con lo que ya se ha medido y clasificar mediciones futuras. Por lo
+tanto, el holdout temporal nos permite reproducir este escenario. Con un holdout aleatorio, dentro del
+entrenamiento veríamos mediciones posteriores a las del test. Esto significa que el modelo vería cómo es esa
+deriva en el futuro y la estimación sería demasiado optimista, o lo que es lo mismo, una fuga de información
+temporal. Esta misma idea es el motivo por el cual se optó por una validación cruzada temporal
+(Sección~\ref{sec:validacion}).
+
+Para llevar a cabo la implementación, se programa la función \texttt{holdoutTemporal}, la cual ordena por el
+orden original de las mediciones (columna \texttt{orden}, con \texttt{sortperm}) y toma las últimas como test.
+De esta manera continúa funcionando aunque la limpieza haya quitado filas. Esta función se usa después de las
+reglas fijas (eliminación de mediciones defectuosas y marcar como ausentes los ceros) y antes de cualquier proceso
+de aprendizaje (imputador KNN, Min--Max, etc.). Esto último solo se ajusta con el entrenamiento. Las reglas fijas
+pueden ir antes porque no aprenden nada a partir de los datos, por lo que se aplicarían igual a una medición
+nueva. Esto se puede encontrar argumentado en las Secciones~\ref{sec:limpieza} y~\ref{sec:ausentes}. Las
+mediciones defectuosas encontradas pertenecen todas al entrenamiento, por lo que el test no es modificado (si
+alguna hubiera pertenecido al test, también se habría eliminado, ya que la regla es fija y no depende de los
+datos de entrenamiento).
+
+El resultado de este holdout nos separa el test en las 1\,387 últimas mediciones, que pertenecen todas al
+batch 10. Por el otro lado, los batches 1--9 completos y las 2\,213 primeras mediciones del batch 10 son
+entrenamiento. El final del batch 10 incluye las 120 filas con formato alternativo, las cuales se ha comprobado
+que son válidas (Sección~\ref{sec:limpieza}). La Tabla~\ref{tab:holdoutClases} recoge la distribución de clases
+en cada conjunto.
+
+\begin{table}[H]
+\centering
+\caption{Distribución de clases en entrenamiento y test tras el holdout temporal.}
+\label{tab:holdoutClases}
+\begin{tabular}{lrrrr}
+\toprule
+Gas & Entrenamiento & \% & Test & \% \\
+\midrule
+Etanol       & 2\,484  & 19,9 & 60    & 4,3  \\
+Etileno      & 2\,856  & 22,9 & 60    & 4,3  \\
+Amoníaco     & 1\,247  & 10,0 & 394   & 28,4 \\
+Acetaldehído & 1\,575  & 12,6 & 360   & 26,0 \\
+Acetona      & 2\,764  & 22,1 & 240   & 17,3 \\
+Tolueno      & 1\,559  & 12,5 & 273   & 19,7 \\
+\midrule
+Total        & 12\,485 &      & 1\,387 &     \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Esta partición da como resultado el test solamente en el último batch, el 10, por lo que nos muestra el
+rendimiento del modelo en el periodo más reciente, no en todos ellos. Esto también hace que se entrene con una
+pequeña parte inicial del batch 10, que es próxima en el tiempo al test. Por este motivo, algunos modelos sacan
+más en test que en la validación cruzada, donde el fold 5 valida los batches 9--10 sin haber visto nada de ellos.
+Por ejemplo, el MLP pasa de 0,745 a 0,928.
+
+Por otro lado, la distribución de clases cambia mucho: etanol y etileno pasan de ser aproximadamente el 20\,\%
+del entrenamiento a solo 60 mediciones cada uno en test, lo que viene a ser aproximadamente el 4,3\,\%. En cambio,
+amoníaco y acetaldehído suben a más del 25\,\%. Entonces, la accuracy depende sobre todo de amoníaco y
+acetaldehído, mientras que la balanced accuracy proporciona el mismo peso a cada gas (1/6). Por lo que, al tener
+el etileno y el etanol solamente 60 mediciones, estos dos gases tienen gran repercusión en la métrica. Este es el
+motivo por el que se usa la balanced accuracy como métrica principal y por el cual las dos métricas pueden llegar
+a diferir en mayor medida en test.
+
+Por último, en cuanto al test, solamente se usa una vez al final con las configuraciones elegidas. Toda la
+selección de hiperparámetros, filtros y combinaciones se hace con la validación cruzada temporal del
+entrenamiento, nunca con el test.

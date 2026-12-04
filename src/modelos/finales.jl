@@ -43,10 +43,11 @@ cincoMejores() = [("KNN (LDA, K = 10)", mejorKNN()),
                     ("AdaBoost (PCA 95 %)", mejorAdaBoost())]
 
 # Stacking: base = SVM + KNN + MLP; metaclasificador = MLP.
-# CV(nfolds = 5) sin barajar: las predicciones de los base salen de bloques contiguos.
-nuevoStacking() = Stack(metalearner = nuevoMLP(),
-                        resampling  = CV(nfolds = 5),
-                        svm = mejorSVM(), knn = mejorKNN(), mlp = mejorMLP())
+# CV interna temporal (los mismos folds de ventana creciente que la validación):
+# las predicciones con las que aprende el MLP final salen siempre de modelos entrenados con batches anteriores.
+nuevoStacking(folds) = Stack(metalearner = nuevoMLP(),
+                             resampling  = FoldsFijos(folds),
+                             svm = mejorSVM(), knn = mejorKNN(), mlp = mejorMLP())
 
 # XGBoost, LightGBM y CatBoost con sus valores por defecto en la misma red
 # imputador y Min-Max con ajuste solo en train
@@ -54,10 +55,10 @@ boostings() = [("XGBoost", RedClasificacion(clasificador = XGB())),
                 ("LightGBM", RedClasificacion(clasificador = LGBM(verbosity = -1))),
                 ("CatBoost", RedClasificacion(clasificador = CAT()))]
 
-modelosCompuestos() = vcat([("Random Forest (500 árboles, profundidad 10)", nuevoRandomForest()),
-                            ("Hard Voting (3 SVM, tercios con semilla 104)", VotacionSVM(modelo = mejorSVM())),
-                            ("Stacking (SVM + KNN + MLP → MLP)", nuevoStacking())],
-                           boostings())
+modelosCompuestos(folds) = vcat([("Random Forest (500 árboles, profundidad 10)", nuevoRandomForest()),
+                                 ("Hard Voting (3 SVM, tercios con semilla 104)", VotacionSVM(modelo = mejorSVM())),
+                                 ("Stacking (SVM + KNN + MLP → MLP)", nuevoStacking(folds))],
+                                boostings())
 
 """
 Entreno de cada modelo con todo el train y medición del balanced_accuracy y accuracy en test.

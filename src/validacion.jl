@@ -4,6 +4,7 @@
 # ============================================================
 
 using DataFrames
+import MLJBase
 
 # Validación cruzada TEMPORAL con ventana creciente (indicación del profesor):
 # cada fold valida un bloque de batches y entrena SOLO con los batches anteriores.
@@ -43,4 +44,19 @@ function comprobarFolds(folds, batches::AbstractVector{<:Integer}, classes::Abst
         push!(resumen, (k, sort(unique(batches[tr])), sort(unique(batches[va])), length(tr), length(va), setdiff(todas, unique(classes[va]))))
     end
     return resumen
+end
+
+
+"""
+Remuestreo con folds fijados a mano (los temporales), para usarlos dentro del Stack.
+`folds` son pares (filasTrain, filasValidacion) sobre las filas del entrenamiento.
+"""
+struct FoldsFijos <: MLJBase.ResamplingStrategy
+    folds::Vector
+end
+
+# El Stack llama a train_test_pairs(resampling, filas, X, y), que acaba aquí
+function MLJBase.train_test_pairs(s::FoldsFijos, filas)
+    @assert maximum(maximum(va) for (_, va) in s.folds) <= length(filas)   # los folds deben ser de estas filas
+    return s.folds
 end

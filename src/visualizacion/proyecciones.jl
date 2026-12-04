@@ -79,7 +79,8 @@ function visualizarProyecciones(Ztrain, Ztest, ytrain, ytest, carpeta; Zdef = no
                 ("LDA", () -> MVS.LDA(outdim = 2), false),
                 ("ICA", () -> ICAReintentos(outdim = 2), false),
                 ("Isomap", () -> IsomapProy(), true),
-                ("LLE", () -> LLEProy(), false)]
+                ("LLE", () -> LLEProy(), false),
+                ("t-SNE", () -> TSNEProy(), false)]
     for (nombre, nuevo, conDefectuosas) in tecnicas
         try
             modelo = nuevo()

@@ -10,15 +10,18 @@ import MLJModelInterface as MMI
 """
 Ajusta `modelo` con Ztrain (y con ytrain si es supervisado, como LDA)
 y devuelve las proyecciones 2D de train y de test.
+En caso de que se pasen incluye las proyecciones de Zextra.
+(mediciones que no han intervenido en el ajuste)
 """
-function proyectar2D(modelo, Ztrain, Ztest, ytrain)
+function proyectar2D(modelo, Ztrain, Ztest, ytrain; Zextra = nothing)
     Xtr = MLJ.table(Ztrain)
     Xte = MLJ.table(Ztest)
     maq = modelo isa MMI.Supervised ? machine(modelo, Xtr, ytrain) : machine(modelo, Xtr)
     fit!(maq, verbosity = 0)
     Ptr = MLJ.matrix(MLJ.transform(maq, Xtr))
     Pte = MLJ.matrix(MLJ.transform(maq, Xte))
-    return Ptr[:, 1:2], Pte[:, 1:2]
+    Pex = Zextra === nothing ? nothing : MLJ.matrix(MLJ.transform(maq, MLJ.table(Zextra)))[:, 1:2]
+    return Ptr[:, 1:2], Pte[:, 1:2], Pex
 end
 
 
@@ -27,8 +30,9 @@ const COLORES_CLASES = palette(:tab10)[1:6]   # un color fijo por clase en todas
 """
 Dibuja la proyección 2D: un color por clase, círculos para train y triángulos
 para test, y la guarda en `archivo`.
+Si 'Pout' se pasa, se marcan con una cruz negra.
 """
-function dibujarProyeccion(Ptr, Pte, ytrain, ytest, titulo, archivo)
+function dibujarProyeccion(Ptr, Pte, ytrain, ytest, titulo, archivo; Pout = nothing)
     p = plot(title = titulo, xlabel = "Componente 1", ylabel = "Componente 2",
              legend = :outerright, size = (900, 600))
     for c in eachindex(NOMBRES_CLASES)   # clases 1..6 como números normales
@@ -41,25 +45,48 @@ function dibujarProyeccion(Ptr, Pte, ytrain, ytest, titulo, archivo)
                  markersize = 4, markerstrokewidth = 0.5, markerstrokecolor = :black,
                  label = "$(NOMBRES_CLASES[c]) (test)")
     end
+    if Pout !== nothing
+        scatter!(p, Pout[:, 1], Pout[:, 2]; color = :black, marker = :xcross,
+                 markersize = 6, label = "Defectuosas (eliminadas)")
+    end
     mkpath(dirname(archivo))   # crea results/figuras/ si no existe
     savefig(p, archivo)
-    return p
+    
+    if Pout !== nothing
+        # Ampliación al rango de train y test (la figura completa queda aplastada por los outliers lejanos)
+        P = vcat(Ptr, Pte)
+        x0, x1 = extrema(P[:, 1]); y0, y1 = extrema(P[:, 2])
+        mx = 0.1 * (x1 - x0); my = 0.1 * (y1 - y0)
+        fuera = count(i -> !(x0 - mx <= Pout[i, 1] <= x1 + mx && y0 - my <= Pout[i, 2] <= y1 + my),
+                      1:size(Pout, 1))
+        pz = deepcopy(p)
+        plot!(pz; xlims = (x0 - mx, x1 + mx), ylims = (y0 - my, y1 + my),
+              title = titulo * "\nampliada: $fuera defectuosas fuera del recuadro")
+        savefig(pz, replace(archivo, ".png" => "_zoom.png"))
+    end
 end
 
 
 """
 Genera y guarda la figura 2D de cada técnica. Cada una se ajusta solo con train.
+Isomap y LLE usan una submuestra de train para ajustarse y proyectan después train y test.
+Las mediciones defectuosas ('Zdef') eliminadas en la limpieza, se proyectan sobre
+Isomap (que las aisla de forma clara en caso de ser atípicas).
 Si el ICA no converge con 2 componentes, se avisa y se sigue con las demás.
 """
-function visualizarProyecciones(Ztrain, Ztest, ytrain, ytest, carpeta)
-    tecnicas = [("PCA", () -> MVS.PCA(maxoutdim = 2)),
-                ("LDA", () -> MVS.LDA(outdim = 2)),
-                ("ICA", () -> ICAReintentos(outdim = 2))]
-    for (nombre, nuevo) in tecnicas
+function visualizarProyecciones(Ztrain, Ztest, ytrain, ytest, carpeta; Zdef = nothing)
+    tecnicas = [("PCA", () -> MVS.PCA(maxoutdim = 2), false),
+                ("LDA", () -> MVS.LDA(outdim = 2), false),
+                ("ICA", () -> ICAReintentos(outdim = 2), false),
+                ("Isomap", () -> IsomapProy(), true),
+                ("LLE", () -> LLEProy(), false),
+                ("t-SNE", () -> TSNEProy(), false)]
+    for (nombre, nuevo, conDefectuosas) in tecnicas
         try
-            Ptr, Pte = proyectar2D(nuevo(), Ztrain, Ztest, ytrain)
-            dibujarProyeccion(Ptr, Pte, ytrain, ytest, "$nombre (ajustado con train)",
-                              joinpath(carpeta, lowercase(nombre) * ".png"))
+            modelo = nuevo()
+            Ptr, Pte, Pex = proyectar2D(nuevo(), Ztrain, Ztest, ytrain; Zextra = conDefectuosas ? Zdef : nothing)
+            titulo = hasproperty(modelo, :nsub) ? "$nombre (ajustado con $(modelo.nsub) puntos de train)" : "$nombre (ajustado con train)"
+            dibujarProyeccion(Ptr, Pte, ytrain, ytest, titulo, joinpath(carpeta, lowercase(nombre) * ".png"); Pout = Pex)
             println(nombre, ": figura guardada")
         catch e
             occursin("converge", sprint(showerror, e)) || rethrow()

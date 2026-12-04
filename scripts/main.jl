@@ -7,7 +7,8 @@
 using Pkg
 Pkg.activate(joinpath(@__DIR__, "..", "environment"))  
 Pkg.instantiate()   # instala lo del Project.toml si falta
-  
+import NearestNeighbors as NN
+using Statistics  
 
 using Random
 Random.seed!(104)
@@ -37,6 +38,8 @@ include(joinpath(@__DIR__, "..", "src", "modelos", "knn.jl"))
 include(joinpath(@__DIR__, "..", "src", "filtros", "rfe.jl"))
 include(joinpath(@__DIR__, "..", "src", "modelos", "svm.jl"))
 include(joinpath(@__DIR__, "..", "src", "modelos", "reduccion.jl"))
+include(joinpath(RAIZ, "src", "visualizacion", "variedades.jl"))
+include(joinpath(RAIZ, "src", "visualizacion", "tsne.jl"))
 include(joinpath(RAIZ, "src", "visualizacion", "proyecciones.jl"))
 include(joinpath(@__DIR__, "..", "src", "modelos", "mlp.jl"))
 include(joinpath(@__DIR__, "..", "src", "ensembles", "ensembles.jl"))
@@ -107,6 +110,7 @@ for cl in (4, 5)
 end 
 
 limpio = eliminarDefectuosas(datos)
+defectuosas = datos[.!in.(datos.orden, Ref(Set(limpio.orden))), :]
 println("\nMediciones defectuosas eliminadas: ", nrow(datos) - nrow(limpio),
         " | Quedan: ", nrow(limpio))
 
@@ -161,10 +165,10 @@ println("\nImputador KNN (k = 5): ausentes en test antes = ", sum(ausentesPorFil
 
 # Fila 13481 (tolueno 1 ppmv, en test): valor imputado frente a filas parecidas de entrenamiento
 i = findfirst(==(13481), limpio.orden[idxTest])
-tr = limpio[idxTrain, :]
-sel = (tr.clase .== 6) .& (tr.concentracion .== 1.0)
+trn = limpio[idxTrain, :]
+sel = (trn.clase .== 6) .& (trn.concentracion .== 1.0)
 println("S05_DR imputado en la fila 13481: ", round(XtestImp[i, :S05_DR], digits = 2),
-        " | mediana de S05_DR en tolueno 1 ppmv (train): ", round(median(skipmissing(tr.S05_DR[sel])), digits = 2))
+        " | mediana de S05_DR en tolueno 1 ppmv (train): ", round(median(skipmissing(trn.S05_DR[sel])), digits = 2))
 
 # Comprobación del Min-Max
 XtrainImp = DataFrame(MLJ.transform(maqImp, Xtrain))
@@ -260,8 +264,26 @@ println()
 
 fase(7, "Visualización de resultados")
 println("Proyecciones 2D (PCA, LDA, ICA), ajustadas solo con el entrenamiento y aplicadas al test:")
-visualizarProyecciones(Ztrain, Ztest, y, yTest, joinpath(RESULTS, "figuras"))
+#
+XdefImp = DataFrame(MLJ.transform(maqImp, defectuosas[:, NOMBRES_VARIABLES]))
+Zdef = Matrix(DataFrame(MLJ.transform(maqMM, XdefImp)))
+println("Mediciones defectuosas eliminadas (se proyectan sobre Isomap): ", size(Zdef, 1))
+Random.seed!(104)
+visualizarProyecciones(Ztrain, Ztest, y, yTest, joinpath(RESULTS, "figuras"); Zdef = Zdef)
 println("Figuras en results/figuras/ (círculos = train, triángulos = test)")
+# Distancia de las defectuosas al vecino más cercano de train (espacio de 128 variables)
+println("\nDistancia al vecino más cercano de train (espacio de 128 variables):")
+arbolTr = NN.BruteTree(Matrix(Ztrain'))
+distMin(Z) = [d[1] for d in NN.knn(arbolTr, Matrix(Z'), 1)[2]]
+dTest = distMin(Ztest)
+dDef = distMin(Zdef)
+println("Distancia al vecino más cercano de train (mediana): test = ", round(median(dTest); digits = 3),
+        " | defectuosas = ", round(median(dDef); digits = 3))
+println("Defectuosas por encima del percentil 95 de test: ",
+        count(>(quantile(dTest, 0.95)), dDef), " de ", length(dDef))
+println("Defectuosas por encima del máximo de test: ",
+        count(>(maximum(dTest)), dDef), " de ", length(dDef))
+println()
 
 println("\nSignificación de las variables: Random Forest (impureza de Gini) y XGBoost (ganancia),")
 println("entrenados con el entrenamiento imputado; importancias normalizadas para que sumen 1.")

@@ -47,9 +47,9 @@ balance frente al parámetro de regularización en LDA.
 Con el objetivo de mostrar un log de resultados continuos, se ha aplicado un sistema de
 tolerancia a fallos con la clase \texttt{ICAReintentos}. La realidad es que FastICA, por
 diseño, puede provocar problemas de falta de convergencia en algunas configuraciones. Por ello,
-se reintenta el ajuste hasta un máximo de 10 veces variando la semilla aleatoria, y en caso de
-no obtener un resultado satisfactorio, \texttt{evaluarRejillaSegura} anota la incidencia y la
-registra como \texttt{no converge}.
+se reintenta el ajuste hasta un máximo de 10 veces variando la semilla aleatoria y fijando la
+tolerancia de convergencia de FastICA en 0,1. En caso de no obtener un resultado satisfactorio,
+\texttt{evaluarRejillaSegura} anota la incidencia y la registra como \texttt{no converge}.
 
 \subsection{Evaluación final y modelos compuestos}
 \label{sec:evalFinal}
@@ -68,8 +68,8 @@ accuracy junto con el tiempo de entrenamiento en segundos (proceso ya mencionado
 secciones). El conjunto de test no se ha utilizado para la toma de decisiones de selección ni
 para la aplicación de contrastes estadísticos sobre sus resultados.
 
-Para la fase final del criterio comparativo, se han seleccionado las 5 configuraciones con la
-mejor balanced\_acc durante la validación temporal (Sección 4.2).
+Para la fase final del criterio comparativo, se ha seleccionado para cada modelo la configuración
+con mejor balanced_acc, todo esto en una ejecución previa de la validación temporal (Sección 4.2).
 
 \begin{table}[h]
 \centering
@@ -82,8 +82,8 @@ temporal.}
 Modelo & Configuración & Balanced accuracy \\
 \hline
 KNN & LDA (regcoef = 1e-3), K = 10 & 0.800 \\
-SVM & RFE k = 32, C = 1 & 0.794 \\
-MLP & Filtro de Pearson k = 64, capas [100, 50] & 0.745 \\
+SVM & RFE k = 32, C = 1 & 0.787 \\
+MLP & Filtro de Pearson k = 64, capas [100, 50] & 0.736 \\
 Bagging & KNN (K = 5), n = 50, sin reducción & 0.778 \\
 AdaBoost & PCA 95 \%, 5 stumps & 0.368 \\
 \hline

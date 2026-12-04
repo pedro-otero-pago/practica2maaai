@@ -5,14 +5,12 @@
 En la evaluación de las máquinas de vectores de soporte (SVM), el parámetro de regularización
 $C = 0{,}1$ obtiene de forma sistemática los peores resultados en las diferentes configuraciones
 probadas (Tabla~\ref{tab:svm}). Esto indica que se aplica una penalización excesiva, que impide
-al modelo ajustarse correctamente a las fronteras de decisión de los seis gases. Empleando
-$C = 1$, la selección con RFE ($k = 32$) alcanza el mejor resultado con 0,794 de \emph{balanced
-accuracy}, obteniendo mejores resultados que el modelo base sin filtro. Por lo tanto,
-entendemos que conservar un subconjunto intermedio de variables logra mitigar el ruido y la
-redundancia del arreglo, sin llegar a perder capacidad discriminativa. No obstante, con
-$C = 1$, una poda más agresiva ($k = 16$) empeora el rendimiento (0,760 frente a 0,794 con
-$k = 32$), por lo que una reducción extrema supone la pérdida de información relevante y
-necesaria para distinguir compuestos en la clasificación.
+al modelo ajustarse correctamente a las fronteras de decisión de los seis gases. Empleando $C = 1$,
+las tres configuraciones con RFE superan al modelo base sin filtro (0,765): la mejor es $k = 16$
+con 0,789 de \emph{balanced accuracy}, seguida de $k = 32$ (0,787) y $k = 64$ (0,782). 
+Por lo tanto, entendemos que descartar variables con RFE ayuda a mitigar
+el ruido y la redundancia del arreglo, sin llegar a perder capacidad discriminativa. De todas formas,
+las diferencias entre los 3 valores de k no son significativas como para determinar un modelo óptimo.
 
 \begin{table}[h]
 \centering
@@ -24,19 +22,19 @@ según el filtro, el número de variables $k$ y el parámetro $C$.}
 \hline
 Filtro & $k$ & $C$ & Balanced accuracy & Accuracy \\
 \hline
-Sin filtro & --- & 0,1 & 0,669 & 0,630 \\
-Sin filtro & --- & 0,5 & 0,741 & 0,705 \\
-Sin filtro & --- & 1,0 & 0,768 & 0,735 \\
+Sin filtro & --- & 0,1 & 0,669 & 0,635 \\
+Sin filtro & --- & 0,5 & 0,741 & 0,706 \\
+Sin filtro & --- & 1,0 & 0,765 & 0,729 \\
 \hline
-RFE & 16 & 0,1 & 0,713 & 0,725 \\
-RFE & 16 & 0,5 & 0,771 & 0,783 \\
-RFE & 16 & 1,0 & 0,760 & 0,795 \\
-RFE & 32 & 0,1 & 0,724 & 0,710 \\
-RFE & 32 & 0,5 & 0,784 & 0,783 \\
-RFE & 32 & 1,0 & 0,794 & 0,794 \\
-RFE & 64 & 0,1 & 0,702 & 0,675 \\
-RFE & 64 & 0,5 & 0,768 & 0,747 \\
-RFE & 64 & 1,0 & 0,784 & 0,759 \\
+RFE & 16 & 0,1 & 0,707 & 0,717 \\
+RFE & 16 & 0,5 & 0,756 & 0,769 \\
+RFE & 16 & 1,0 & 0,789 & 0,804 \\
+RFE & 32 & 0,1 & 0,713 & 0,700 \\
+RFE & 32 & 0,5 & 0,778 & 0,782 \\
+RFE & 32 & 1,0 & 0,787 & 0,786 \\
+RFE & 64 & 0,1 & 0,712 & 0,682 \\
+RFE & 64 & 0,5 & 0,764 & 0,741 \\
+RFE & 64 & 1,0 & 0,782 & 0,756 \\
 \hline
 \end{tabular}
 \end{table}
@@ -51,11 +49,11 @@ LDA busca condensar la respuesta conjunta de los sensores para la clasificación
 instancias. PCA por otro lado empeora en sus configuraciones respecto al modelo base
 (indicando que las direcciones de mayor varianza global en las lecturas no coinciden
 necesariamente con las divisiones óptimas entre gases). Con el peor rendimiento obtenido
-encontramos a ICA, donde la mayoría de las configuraciones probadas no converge, y en las que
-sí lo hace obtiene resultados muy pobres comparados con el resto de opciones. Con un resultado
-inferior, se le suma que esta versión convergente apenas aporta información y contexto
-dimensional respecto a las variables del dataset. Así, cerramos el apartado descartando esta
-técnica para las pruebas posteriores del proyecto.
+encontramos a ICA, donde la mitad de las configuraciones probadas (5, 20 y 40 componentes) no converge, 
+y en las que sí lo hace obtiene resultados muy pobres comparados con el resto de opciones.
+Con un resultado inferior, se le suma que estas versiones convergentes apenas aportan información
+y contexto dimensional respecto a las variables del dataset. Así, cerramos el apartado
+descartando esta técnica para las pruebas posteriores del proyecto.
 
 \begin{table}[h]
 \centering
@@ -73,11 +71,94 @@ LDA & $\mathrm{regcoef} = 10^{-6}$ & 0,777 & 0,746 & ok \\
 LDA & $\mathrm{regcoef} = 10^{-3}$ & 0,800 & 0,781 & ok \\
 LDA & $\mathrm{regcoef} = 10^{-1}$ & 0,759 & 0,771 & ok \\
 ICA & 5 componentes   & --- & --- & no converge \\
-ICA & 10 componentes  & --- & --- & no converge \\
+ICA & 10 componentes  & 0,697 & 0,686 & ok \\
 ICA & 20 componentes  & --- & --- & no converge \\
 ICA & 40 componentes  & --- & --- & no converge \\
-ICA & 60 componentes  & --- & --- & no converge \\
+ICA & 60 componentes  & 0,623 & 0,589 & ok \\
 ICA & 100 componentes & 0,602 & 0,559 & ok \\
 \hline
 \end{tabular}
 \end{table}
+
+
+\subsection{Visualización de las proyecciones}
+\label{sec:visualizacion}
+
+Para analizar y entender de forma visual la estructura del conjunto de datos, proyectamos a dos
+dimensiones las observaciones imputadas y normalizadas. Cada técnica queda ajustada subre el
+conjunto de entrenamiento y se aplica posteriormente para transformar los datos de test. Entre
+los métodos empleados, LDA es el único supervisado al incorporar etiquetas de clase durante el
+ajuste. De una manera distinta, las técnicas no lineales como Isomap o LLE se han implementado
+como modelos propios compatibles con MLJ (en base a los wrappers). El coste de trabajar con
+matrices de $n \times n$ (las distancias en Isomap y la reconstrucción de pesos en LLE) hace que
+ambos modelos se ajusten sobre una submuestra aleatoria de 2000 instancias del conjunto de
+entrenamiento.
+
+Dentro de las proyecciones lineales, LDA (Figura~\ref{fig:lda}) ofrece una mayor separabilidad
+entree gases, resultado que es el esperado al optimizar la discriminación entre clases. PCA
+(Figura~\ref{fig:pca}) e ICA (Figura~\ref{fig:ica}) en cambio, muestran un solapamiento entre
+categorías en sus resultados. En LDA, los puntos correspondientes al conjunto de prueba
+(triángulos) quedan en las zonas exteriores de las agrupaciones de su clase en entrenamiento,
+aunque se perciben algunos desplazamientos que podrían deberse a la deriva temporal de los
+sensores.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{lda.png}
+\caption{Proyección 2D con LDA, ajustada con el conjunto de entrenamiento. Círculos: entrenamiento;
+triángulos: test.}
+\label{fig:lda}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{pca.png}
+\caption{Proyección 2D con PCA, ajustada con el conjunto de entrenamiento. Círculos: entrenamiento;
+triángulos: test.}
+\label{fig:pca}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{ica.png}
+\caption{Proyección 2D con ICA, ajustada con el conjunto de entrenamiento. Círculos: entrenamiento;
+triángulos: test.}
+\label{fig:ica}
+\end{figure}
+
+Con el objetivo de capturar patrones o geometrías no lineales, Isomap construye un grafo de
+vecinos más cercanos. Las observaciones nuevas se proyectan calculando las distancias geodésicas
+de las mismas respecto a los puntos de ajuste (a partir de sus vecinos más cercanos). En la vista
+completa, dos muestras defectuosas quedan extremadamente alejadas del resto y comprimen toda la
+distribución. Por esto, en la figura de isomap se muestra la zona ampliada sobre el rango de
+entrenamiento y test. Las 38 muestras o mediciones que han salido defectuosas no forman un grupo
+homogéneo ni completamente aislado, puesto que varias de ellas se mezclan con las ramas de
+mediciones normales.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{isomap_zoom.png}
+\caption{Proyección 2D con Isomap (zona ampliada al rango de entrenamiento y test), ajustada con
+una submuestra de 2000 instancias de entrenamiento. Las cruces negras son las mediciones
+defectuosas eliminadas en la limpieza.}
+\label{fig:isomap}
+\end{figure}
+
+El último modelo que cabe mencionar es LLE. Este modela la estructura local, reconstruyendo cada
+punto como una combinación lineal de sus vecinos más cercanos y buscando una proyección en dos
+dimensiones que conserve los pesos. Igual que en Isomap, las instancias de prueba no intervienen
+en el ajuste: se proyectan utilizando los pesos calculados a partir de sus vecinos en
+entrenamiento. Por lo que se observa en la Figura~\ref{fig:lle}, la representación organiza los
+datos en ramas diferenciadas para determinadas clases (quedan especialmente visibles las
+correspondientes a amoníaco y acetona), que convergen hacia una región central (densa), donde se
+superponen varias categorías.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{lle.png}
+\caption{Proyección 2D con LLE, ajustada con una submuestra de 2000 instancias de entrenamiento.
+Círculos: entrenamiento; triángulos: test.}
+\label{fig:lle}
+\end{figure}
+
+% PENDIENTE: t-SNE (Pedro)

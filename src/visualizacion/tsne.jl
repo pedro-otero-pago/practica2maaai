@@ -1,8 +1,8 @@
 # =============================================================
 #  tsne.jl — t-SNE exacto como modelo de MLJ, solo para visualizar.
-#  Se ajusta con una submuestra del entrenamiento (como Isomap y LLE) y
-#  proyecta mediciones nuevas con los pesos de reconstrucción de sus
-#  vecinos de train (aproximación: t-SNE no aprende una transformación).
+#  Se ajusta con una submuestra del entrenamiento (como Isomap y LLE)
+#  y se representan solo esos puntos. 
+#  transform es una aproximación y no se usa para dibujar
 # =============================================================
 import MLJModelInterface as MMI
 import NearestNeighbors as NN
@@ -86,10 +86,10 @@ TSNEProy(; perplejidad = 30.0, outdim = 2, iters = 1000, k = 12, nsub = 2000, re
            semilla = 104) = TSNEProy(perplejidad, outdim, iters, k, nsub, reg, semilla)
 
 function MMI.fit(m::TSNEProy, verbosity, X)
-    P  = submuestraColumnas(MMI.matrix(X), m.nsub, m.semilla)     # d × ns
+    P, idx  = submuestraColumnas(MMI.matrix(X), m.nsub, m.semilla)     # d × ns
     Pa = afinidadesTSNE(P, m.perplejidad)
     Y, kl = embeddingTSNE(Pa, m.outdim, m.iters, MersenneTwister(m.semilla))
-    fitresult = (P = P, arbol = NN.BruteTree(P), Y = Y)
+    fitresult = (P = P, arbol = NN.BruteTree(P), Y = Y, idx = idx)
     return fitresult, nothing, (kl = kl, puntosAjuste = size(P, 2))
 end
 

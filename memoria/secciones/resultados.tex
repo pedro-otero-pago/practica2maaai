@@ -85,13 +85,13 @@ ICA & 100 componentes & 0,602 & 0,559 & ok \\
 \label{sec:visualizacion}
 
 Para analizar y entender de forma visual la estructura del conjunto de datos, proyectamos a dos
-dimensiones las observaciones imputadas y normalizadas. Cada técnica queda ajustada subre el
-conjunto de entrenamiento y se aplica posteriormente para transformar los datos de test. Entre
-los métodos empleados, LDA es el único supervisado al incorporar etiquetas de clase durante el
-ajuste. De una manera distinta, las técnicas no lineales como Isomap o LLE se han implementado
-como modelos propios compatibles con MLJ (en base a los wrappers). El coste de trabajar con
-matrices de $n \times n$ (las distancias en Isomap y la reconstrucción de pesos en LLE) hace que
-ambos modelos se ajusten sobre una submuestra aleatoria de 2000 instancias del conjunto de
+dimensiones las observaciones imputadas y normalizadas. Las técincas de reducción PCA, LDA e ICA
+se ajustan con el entrenamiento y se aplican después a test. Las tecnicas no lineales
+como Isomap, LLE o t-SNE se han ajustado con una submuestra del entrenamiento y se proyectan
+únicamente los puntos de ajuste (no se proyectan las instancias de test).
+Isomap, LLE y t-SNE se han implementado como modelos propios compatibles con MLJ (en base a los wrappers). 
+El coste de trabajar con matrices de $n \times n$ (las distancias en Isomap y la reconstrucción de pesos en LLE)
+hace que los 3 modelos se ajusten sobre una submuestra aleatoria de 2000 instancias del conjunto de
 entrenamiento.
 
 Dentro de las proyecciones lineales, LDA (Figura~\ref{fig:lda}) ofrece una mayor separabilidad
@@ -127,38 +127,67 @@ triángulos: test.}
 \end{figure}
 
 Con el objetivo de capturar patrones o geometrías no lineales, Isomap construye un grafo de
-vecinos más cercanos. Las observaciones nuevas se proyectan calculando las distancias geodésicas
-de las mismas respecto a los puntos de ajuste (a partir de sus vecinos más cercanos). En la vista
-completa, dos muestras defectuosas quedan extremadamente alejadas del resto y comprimen toda la
-distribución. Por esto, en la figura de isomap se muestra la zona ampliada sobre el rango de
-entrenamiento y test. Las 38 muestras o mediciones que han salido defectuosas no forman un grupo
-homogéneo ni completamente aislado, puesto que varias de ellas se mezclan con las ramas de
-mediciones normales.
+vecinos más cercanos. A partir de este grafo, se calculan las distancias geodésicas entre todos
+los puntos de la submuestra, y se proyectan en dos dimensiones preservando estas distancias.
+En la Figura~\ref{fig:isomap} se puede observar como el etileno forma un arco largo y bien separado, el amoniaco queda
+compacto y el etanol, la acetona, el acetalehido y el tolueno se superponen en la zona central.
+La acetona se extiende en forma de dos colas. El uso de esta "incrustación" de isomap, separa
+bien dos gases, pero no resuelve el solapamiento del resto en 2 dimensiones.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{isomap_zoom.png}
-\caption{Proyección 2D con Isomap (zona ampliada al rango de entrenamiento y test), ajustada con
-una submuestra de 2000 instancias de entrenamiento. Las cruces negras son las mediciones
-defectuosas eliminadas en la limpieza.}
+\includegraphics[width=0.85\textwidth]{isomap.png}
+\caption{Proyección 2D con Isomap de los 2000 puntos de la submuestra de entrenamiento con la que se ajusta el modelo.}
 \label{fig:isomap}
 \end{figure}
 
-El último modelo que cabe mencionar es LLE. Este modela la estructura local, reconstruyendo cada
+En el caso de LLE, se modela la estructura local, reconstruyendo cada
 punto como una combinación lineal de sus vecinos más cercanos y buscando una proyección en dos
-dimensiones que conserve los pesos. Igual que en Isomap, las instancias de prueba no intervienen
-en el ajuste: se proyectan utilizando los pesos calculados a partir de sus vecinos en
-entrenamiento. Por lo que se observa en la Figura~\ref{fig:lle}, la representación organiza los
+dimensiones que conserve los pesos. 
+Por lo que se observa en la Figura~\ref{fig:lle}, la representación organiza los
 datos en ramas diferenciadas para determinadas clases (quedan especialmente visibles las
 correspondientes a amoníaco y acetona), que convergen hacia una región central (densa), donde se
-superponen varias categorías.
+superponen varias categorías. Esta es la proyección menos informativa de las seis, porque
+la mayor parte de las clases se concentra en la región central.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{lle.png}
-\caption{Proyección 2D con LLE, ajustada con una submuestra de 2000 instancias de entrenamiento.
-Círculos: entrenamiento; triángulos: test.}
+\caption{Proyección 2D con LLE, ajustada con una submuestra de 2000 instancias de entrenamiento.}
 \label{fig:lle}
 \end{figure}
 
-% PENDIENTE: t-SNE (Pedro)
+El t-SNE es un método de incrustación no lineal que busca preservar la estructura local de los datos
+en un espacio de baja dimensión. La implementación mediante MLJ de t-SNE se ajusta con una submuestra 
+de 2000 instancias del conjunto de entrenamiento (misma metodología que Isomap y LLE) y se proyectan únicamente los puntos de ajuste.
+La filosofía de t-SNE es que los puntos próximos en el espacio original (128 variables) queden próximos
+en el espacio proyectado final.
+Lo que se observa en la Figura~\ref{fig:tsne} es que el t-SNE consigue separar de forma más clara algunas
+clases de gases (etileno, amoniaco y etanol). Por otro lado, la acetona, el tolueno y el acetaldehído quedan repartidos
+en varias zonas del espacio proyectado, donde se superponen, mezclandose entre sí.
+Que una misma clase aparezca repartida en varias zonas es compatible con la deriva temporal entre batches,
+aunque en este trabajo no se ha comprobado. Además, t-SNE es fiable únicamente en la vecindad local de las
+muestras, no las distancias ni tamaños relativos de los clusters. Por lo tanto, no podemos interpretar
+la distancia entre gases como una medida de similitud.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{t-sne.png}
+\caption{Proyección 2D con t-SNE de los 2000 puntos de la submuestra de entrenamiento con la que se ajusta el modelo.}
+\label{fig:tsne}
+\end{figure}
+
+
+\subsection{Análisis de las mediciones defectuosas}
+\label{sec:defectuosas}
+
+Las 38 mediciones defectuosas eliminadas en la limpieza no aparecen en las figuras anteriores 
+(ya que las proyecciones no lineales solo representan los puntos de ajuste). Así, las estudiamos a partir de su distancia 
+al conjunto de entrenamiento en el espacio original. Para esto, procesamos cada observación defectuosa tal cual 
+(sin marcar sus ceros como valores ausentes) aplicando el imputador y el escalado Min-Max ajustados previamente con el entrenamiento.
+Así, se calcula la distancia euclídea hasta su vecino más cercano dentro de el conjunto en las 128 variables.
+Este procedimiento se repite de la misma manera  sobre el conjunto de prueba como referencia. 
+Los resultados muestran que la distancia mediana de las defectuosas alcanza 0,919 frente a 0,136 en el conjunto de prueba.
+En conjunto, estos valores destacan un comportamiento no natural respecto a las lecturas normales, lo que 
+respalda su exclusión durante el preprocesado. De todas formas, la distancia no es un criterio absoluto para determinar si una 
+medición es defectuosa o no, y tampoco sirve para detectarlas todas.

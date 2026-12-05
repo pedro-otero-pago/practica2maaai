@@ -1,8 +1,8 @@
 # =============================================================
 #  variedades.jl — Isomap y LLE como modelos de MLJ, solo para visualizar
 #  Se ajustan con una submuestra del entrenamiento (la matriz de Isomap es
-#  n × n) y después proyectan cualquier medición nueva (test, mediciones
-#  eliminadas en la limpieza...).
+#  n × n) proyectando solo estos puntos. `transform` (proyección de
+#  mediciones nuevas) es una aproximación y no se usa para dibujar.
 # =============================================================
 import MLJModelInterface as MMI
 import NearestNeighbors as NN
@@ -13,10 +13,13 @@ using LinearAlgebra, Random, Statistics
 Elige hasta `nsub` mediciones al azar (con un generador propio, sin tocar el
 global) y devuelve la matriz d × ns: una columna por medición.
 """
+function indicesSubmuestra(n, nsub, semilla)
+    return n <= nsub ? collect(1:n) : sort(randperm(MersenneTwister(semilla), n)[1:nsub])
+end
+
 function submuestraColumnas(M, nsub, semilla)
-    n = size(M, 1)
-    idx = n <= nsub ? collect(1:n) : sort(randperm(MersenneTwister(semilla), n)[1:nsub])
-    return permutedims(Float64.(M[idx, :]))
+    idx = indicesSubmuestra(size(M, 1), nsub, semilla)
+    return permutedims(Float64.(M[idx, :])), idx
 end
 
 """
@@ -73,7 +76,7 @@ function distanciasGeodesicas(g, W)
 end
 
 function MMI.fit(m::IsomapProy, verbosity, X)
-    P = submuestraColumnas(MMI.matrix(X), m.nsub, m.semilla)
+    P, idx = submuestraColumnas(MMI.matrix(X), m.nsub, m.semilla)
     ns = size(P, 2)
     arbol = NN.BruteTree(P)
 
@@ -94,7 +97,7 @@ function MMI.fit(m::IsomapProy, verbosity, X)
     lambda = max.(F.values[orden], 1e-12)
     V      = F.vectors[:, orden]
 
-    fitresult = (P = P, arbol = arbol, G = G, mu = mu, lambda = lambda, V = V, k = k)
+    fitresult = (P = P, arbol = arbol, G = G, mu = mu, lambda = lambda, V = V, k = k, Y = V .* sqrt.(lambda)', idx = idx)
     return fitresult, nothing, (kUsado = k, puntosAjuste = ns)
 end
 
@@ -147,7 +150,7 @@ function pesosReconstruccion(x, V, reg)
 end
 
 function MMI.fit(m::LLEProy, verbosity, X)
-    P = submuestraColumnas(MMI.matrix(X), m.nsub, m.semilla)
+    P, idx = submuestraColumnas(MMI.matrix(X), m.nsub, m.semilla)
     ns = size(P, 2)
     arbol = NN.BruteTree(P)
     idxs, _ = vecinosDe(arbol, P, m.k; quitarPropio = true)
@@ -160,7 +163,7 @@ function MMI.fit(m::LLEProy, verbosity, X)
     F = eigen(Symmetric(A' * A), 1:(m.outdim + 1))    # los autovalores más pequeños
     Y = F.vectors[:, 2:end] .* sqrt(ns)               # el primero es constante: se descarta
 
-    fitresult = (P = P, arbol = arbol, Y = Y)
+    fitresult = (P = P, arbol = arbol, Y = Y, idx = idx)
     return fitresult, nothing, (puntosAjuste = ns,)
 end
 

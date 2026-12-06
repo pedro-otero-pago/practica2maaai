@@ -3,6 +3,8 @@
 ## Requisitos
 - Julia 1.12.4 (comprobar con `julia --version`).
 - Conexión a internet en la primera ejecución.
+- Se necesitan aproximadamente 4-5 GB de RAM libres durante la ejecución. Y se recomienda no tener otros programas pesados 
+corriendo a la vez.
 
 ## Primera ejecución
 La primera vez, `main.jl` llama a `Pkg.instantiate()`, que descarga, instala y precompila
@@ -14,10 +16,14 @@ Desde la raíz del repositorio:
 
     julia --project=environment scripts/main.jl
 
-Para guardar el log (Windows / Linux):
+Para guardar el log completo (salida y avisos) en `results/log.txt`:
 
-    julia --project=environment scripts/main.jl | Tee-Object -FilePath results/log.txt
-    julia --project=environment scripts/main.jl | tee results/log.txt
+    Windows:  cmd /c "julia --project=environment scripts\main.jl > results\log.txt 2>&1"
+    Linux:    julia --project=environment scripts/main.jl > results/log.txt 2>&1
+
+En Windows no se recomienda `Tee-Object` debido a que cambia la codificación y estropea los acentos del
+log. La ejecución al completo tarda más o menos 1 hora. CatBoost crea la carpeta `catboost_info/` con sus 
+correspondientes registros de su entrenamiento y se ha ignorado en gitignore.
 
 ## Estructura
 - `data/`: batches originales (batch1.dat … batch10.dat)

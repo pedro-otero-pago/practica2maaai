@@ -1,6 +1,6 @@
 # ============================================================
 #  Práctica 2 — MAAAI · main.jl
-#  Ejecución: julia --project=environment scripts/main.jl | tee results/log.txt
+#  Ejecución: ver README (cmd /c "julia --project=environment scripts\main.jl > results\log.txt 2>&1")
 # ============================================================
 
 # --- 0. Entorno -------------------------------------------------
@@ -319,7 +319,39 @@ figuraMapa(porCaracteristica(Mrf), CARACTERISTICAS, bs, "Importancia por caracte
 println("Figuras de importancia en results/figuras/ (importancia_*.png)")
 
 fase(8, "Análisis comparativo")
-println("Pendiente (B3/B5)")
+println("Cinco mejores combinaciones: balanced accuracy en validación cruzada (media de los 5 folds) frente a test:")
+# Cada una de las cinco se eligió como la mejor de su tabla, así que su valor de CV es el máximo de esa tabla
+cvMejor = [maximum(skipmissing(vcat(resKNN.balanced_acc, resRed.balanced_acc))),   # KNN, con filtros o reducciones
+           maximum(resSVM.balanced_acc),
+           maximum(resMLP.balanced_acc),
+           maximum(resEns.balanced_acc[startswith.(resEns.modelo, "Bagging")]),
+           maximum(resEns.balanced_acc[startswith.(resEns.modelo, "AdaBoost")])]
+comparativa = DataFrame(modelo        = resFinal.modelo[1:5],
+                        balanced_cv   = round.(cvMejor, digits = 3),
+                        balanced_test = round.(resFinal.balanced_acc[1:5], digits = 3))
+comparativa.diferencia = comparativa.balanced_test .- comparativa.balanced_cv
+show(comparativa; allrows = true, allcols = true, truncate = 0)
+
+println("\n\nTodos los modelos ordenados por balanced accuracy en test:")
+show(sort(resFinal, :balanced_acc, rev = true); allrows = true, allcols = true, truncate = 0)
+println()
 
 fase(9, "Conclusiones parciales")
-println("Pendiente (B5)")
+iMejor = argmax(resFinal.balanced_acc)
+println("- Mejor modelo en test: ", resFinal.modelo[iMejor],
+        " (balanced accuracy = ", round(resFinal.balanced_acc[iMejor], digits = 3), ")")
+iCV = argmax(comparativa.balanced_cv)
+println("- Mejor de las cinco combinaciones en validación cruzada: ", comparativa.modelo[iCV],
+        " (", comparativa.balanced_cv[iCV], ")")
+mejorBase = maximum(resFinal.balanced_acc[1:5])
+superan   = resFinal.modelo[6:end][resFinal.balanced_acc[6:end] .> mejorBase]
+println("- Modelos compuestos que superan en test a la mejor de las cinco combinaciones: ",
+        isempty(superan) ? "ninguno" : join(superan, ", "))
+println("- Estabilidad media de la importancia entre batches (Spearman con la global): RF = ",
+        round(mean(estabilidad(Mrf, bs, rfG).spearman), digits = 2), " | XGBoost = ",
+        round(mean(estabilidad(Mxg, bs, xgG).spearman), digits = 2))
+S = porSensor(Mrf)
+caida = vec(mean(S[:, bs .<= 5], dims = 2) .- mean(S[:, bs .>= 6], dims = 2))
+s = argmax(caida)
+println("- Sensor que más importancia pierde (RF, media de los batches 1–5 frente a 6–10): S", lpad(s, 2, '0'),
+        " (", round(mean(S[s, bs .<= 5]), digits = 3), " → ", round(mean(S[s, bs .>= 6]), digits = 3), ")")

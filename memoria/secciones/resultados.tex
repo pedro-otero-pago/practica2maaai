@@ -6,11 +6,12 @@ En la evaluación de las máquinas de vectores de soporte (SVM), el parámetro d
 $C = 0{,}1$ obtiene de forma sistemática los peores resultados en las diferentes configuraciones
 probadas (Tabla~\ref{tab:svm}). Esto indica que se aplica una penalización excesiva, que impide
 al modelo ajustarse correctamente a las fronteras de decisión de los seis gases. Empleando $C = 1$,
-las tres configuraciones con RFE superan al modelo base sin filtro (0,765): la mejor es $k = 16$
-con 0,789 de \emph{balanced accuracy}, seguida de $k = 32$ (0,787) y $k = 64$ (0,782). 
-Por lo tanto, entendemos que descartar variables con RFE ayuda a mitigar
+las configuraciones con RFE ($k = 32, 64$) superan al modelo base sin filtro (0,765): la peor es $k = 16$
+con 0,757 de \emph{balanced accuracy}, superada por $k = 32$ (0,810) y $k = 64$ (0,784). 
+Por lo tanto, entendemos que descartar variables con RFE con algunas de sus posibles configuraciones ayuda a mitigar
 el ruido y la redundancia del arreglo, sin llegar a perder capacidad discriminativa. De todas formas,
-las diferencias entre los 3 valores de k no son significativas como para determinar un modelo óptimo.
+aunque las diferencias entre los 3 valores de k son notables, no hemos contrastado estadísticamente si son
+lo suficiente como para determinar el mejor modelo entre estos.
 
 \begin{table}[h]
 \centering
@@ -22,19 +23,19 @@ según el filtro, el número de variables $k$ y el parámetro $C$.}
 \hline
 Filtro & $k$ & $C$ & Balanced accuracy & Accuracy \\
 \hline
-Sin filtro & --- & 0,1 & 0,669 & 0,635 \\
-Sin filtro & --- & 0,5 & 0,741 & 0,706 \\
+Sin filtro & --- & 0,1 & 0,667 & 0,631 \\
+Sin filtro & --- & 0,5 & 0,743 & 0,707 \\
 Sin filtro & --- & 1,0 & 0,765 & 0,729 \\
 \hline
-RFE & 16 & 0,1 & 0,707 & 0,717 \\
-RFE & 16 & 0,5 & 0,756 & 0,769 \\
-RFE & 16 & 1,0 & 0,789 & 0,804 \\
-RFE & 32 & 0,1 & 0,713 & 0,700 \\
-RFE & 32 & 0,5 & 0,778 & 0,782 \\
-RFE & 32 & 1,0 & 0,787 & 0,786 \\
-RFE & 64 & 0,1 & 0,712 & 0,682 \\
-RFE & 64 & 0,5 & 0,764 & 0,741 \\
-RFE & 64 & 1,0 & 0,782 & 0,756 \\
+RFE & 16 & 0,1 & 0,715 & 0,726 \\
+RFE & 16 & 0,5 & 0,767 & 0,780 \\
+RFE & 16 & 1,0 & 0,757 & 0,791 \\
+RFE & 32 & 0,1 & 0,721 & 0,704 \\
+RFE & 32 & 0,5 & 0,784 & 0,786 \\
+RFE & 32 & 1,0 & 0,810 & 0,817 \\
+RFE & 64 & 0,1 & 0,701 & 0,675 \\
+RFE & 64 & 0,5 & 0,766 & 0,744 \\
+RFE & 64 & 1,0 & 0,784 & 0,758 \\
 \hline
 \end{tabular}
 \end{table}
@@ -49,7 +50,7 @@ LDA busca condensar la respuesta conjunta de los sensores para la clasificación
 instancias. PCA por otro lado empeora en sus configuraciones respecto al modelo base
 (indicando que las direcciones de mayor varianza global en las lecturas no coinciden
 necesariamente con las divisiones óptimas entre gases). Con el peor rendimiento obtenido
-encontramos a ICA, donde la mitad de las configuraciones probadas (5, 20 y 40 componentes) no converge, 
+encontramos a ICA, donde más de la mitad de las configuraciones probadas (5, 20, 40 y 60 componentes) no converge, 
 y en las que sí lo hace obtiene resultados muy pobres comparados con el resto de opciones.
 Con un resultado inferior, se le suma que estas versiones convergentes apenas aportan información
 y contexto dimensional respecto a las variables del dataset. Así, cerramos el apartado
@@ -74,7 +75,7 @@ ICA & 5 componentes   & --- & --- & no converge \\
 ICA & 10 componentes  & 0,697 & 0,686 & ok \\
 ICA & 20 componentes  & --- & --- & no converge \\
 ICA & 40 componentes  & --- & --- & no converge \\
-ICA & 60 componentes  & 0,623 & 0,589 & ok \\
+ICA & 60 componentes  & --- & --- & no converge \\
 ICA & 100 componentes & 0,602 & 0,559 & ok \\
 \hline
 \end{tabular}
@@ -145,8 +146,8 @@ En el caso de LLE, se modela la estructura local, reconstruyendo cada
 punto como una combinación lineal de sus vecinos más cercanos y buscando una proyección en dos
 dimensiones que conserve los pesos. 
 Por lo que se observa en la Figura~\ref{fig:lle}, la representación organiza los
-datos en ramas diferenciadas para determinadas clases (quedan especialmente visibles las
-correspondientes a amoníaco y acetona), que convergen hacia una región central (densa), donde se
+datos en ramas diferenciadas para determinadas clases (queda especialmente visible la
+correspondiente a la acetona y ligeramente la del etileno), que convergen hacia una región central (densa), donde se
 superponen varias categorías. Esta es la proyección menos informativa de las seis, porque
 la mayor parte de las clases se concentra en la región central.
 

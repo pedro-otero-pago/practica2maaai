@@ -61,9 +61,10 @@ la técnica, el esquema de la validación cruzada se verifica antes de su utiliz
 se detiene si falla alguna de las tres comprobaciones implementadas).
 
 El uso de la validación cruzada dentro del pipeline se basa en obtener el mejor modelo por la
-media entre folds, en base a los pares de train y validación valorados. Aunque esta
+media entre folds, en base a los pares de train y validación valorados. Esta
 implementación evita la fuga de datos futuros, el Stacking usa una validación cruzada de 5
-folds sin barajar (por lo que no sigue el orden temporal). Por esto, algunos modelos base se
-entrenan con bloques posteriores a los que validan. Con todo esto, entendemos que con este
-diseño logramos reproducir el escenario real de predecir el futuro con datos pasados. Como
-mejora futura, se podría barajar el uso de un remuestreo temporal dentro del propio ensamblado.
+folds con estructura temporal. Con todo esto, entendemos que con este
+diseño logramos reproducir el escenario real de predecir el futuro con datos pasados.
+La bajada de rendimiento del Stacking es seguramente porque los primeros folds temporales 
+entrenan con muy pocos datos (y anteriores a la deriva), por lo que el metaclasificador aprende a
+combinar predicciones peores  que las generadas por los modelos base finales (entrenados sobre todo el conjunto).

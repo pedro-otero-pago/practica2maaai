@@ -74,18 +74,18 @@ con mejor \emph{balanced accuracy}, todo esto en una ejecución previa de la val
 \begin{table}[h]
 \centering
 \small
-\caption{Configuración seleccionada de cada modelo y su \emph{balanced accuracy} en la validación
-temporal.}
+\caption{Configuración seleccionada de cada modelo con su \emph{balanced accuracy} en la
+validación temporal (media de los cinco folds) y en test, y diferencia entre ambas.}
 \label{tab:cincoMejores}
-\begin{tabular}{llr}
+\begin{tabular}{llrrr}
 \hline
-Modelo & Configuración & Balanced accuracy \\
+Modelo & Configuración & Validación & Test & Diferencia \\
 \hline
-KNN & LDA (regcoef = 1e-3), K = 10 & 0,800 \\
-SVM & RFE k = 32, C = 1 & 0,810 \\
-MLP & Filtro de Pearson k = 64, capas [100, 50] & 0,745 \\
-Bagging & KNN (K = 5), n = 50, sin reducción & 0,778 \\
-AdaBoost & PCA 95 \%, 5 stumps & 0,368 \\
+KNN & LDA (regcoef = 1e-3), K = 10 & 0,800 & 0,805 & $+0{,}005$ \\
+SVM & RFE k = 32, C = 1 & 0,810 & 0,756 & $-0{,}054$ \\
+MLP & Pearson k = 64, [100, 50] & 0,745 & 0,928 & $+0{,}183$ \\
+Bagging & KNN (K = 5), n = 50, sin reducción & 0,778 & 0,616 & $-0{,}162$ \\
+AdaBoost & PCA 95 \%, 5 stumps & 0,368 & 0,236 & $-0{,}132$ \\
 \hline
 \end{tabular}
 \end{table}

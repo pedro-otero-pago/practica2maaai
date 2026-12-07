@@ -69,23 +69,23 @@ secciones). El conjunto de test no se ha utilizado para la toma de decisiones de
 para la aplicación de contrastes estadísticos sobre sus resultados.
 
 Para la fase final del criterio comparativo, se ha seleccionado para cada modelo la configuración
-con mejor balanced_acc, todo esto en una ejecución previa de la validación temporal (Sección 4.2).
+con mejor \emph{balanced accuracy}, todo esto en una ejecución previa de la validación temporal (Sección 4.2).
 
 \begin{table}[h]
 \centering
 \small
-\caption{Configuración seleccionada de cada modelo y su \emph{balanced accuracy} en la validación
-temporal.}
+\caption{Configuración seleccionada de cada modelo con su \emph{balanced accuracy} en la
+validación temporal (media de los cinco folds) y en test, y diferencia entre ambas.}
 \label{tab:cincoMejores}
-\begin{tabular}{llr}
+\begin{tabular}{llrrr}
 \hline
-Modelo & Configuración & Balanced accuracy \\
+Modelo & Configuración & Validación & Test & Diferencia \\
 \hline
-KNN & LDA (regcoef = 1e-3), K = 10 & 0.800 \\
-SVM & RFE k = 32, C = 1 & 0.787 \\
-MLP & Filtro de Pearson k = 64, capas [100, 50] & 0.736 \\
-Bagging & KNN (K = 5), n = 50, sin reducción & 0.778 \\
-AdaBoost & PCA 95 \%, 5 stumps & 0.368 \\
+KNN & LDA (regcoef = 1e-3), K = 10 & 0,800 & 0,805 & $+0{,}005$ \\
+SVM & RFE k = 32, C = 1 & 0,810 & 0,756 & $-0{,}054$ \\
+MLP & Pearson k = 64, [100, 50] & 0,745 & 0,928 & $+0{,}183$ \\
+Bagging & KNN (K = 5), n = 50, sin reducción & 0,778 & 0,616 & $-0{,}162$ \\
+AdaBoost & PCA 95 \%, 5 stumps & 0,368 & 0,236 & $-0{,}132$ \\
 \hline
 \end{tabular}
 \end{table}
@@ -94,7 +94,7 @@ Paralelamente, hemos llevado a cabo la construcción de un modelo tipo Stacking 
 clasificadores base usamos las configuraciones con mejores resultados de SVM, KNN y MLP ya
 recogidas y detallada anteriormente. Las predicciones de los modelos base usadas para el
 entrenamiento del metaclasificador (usamos una MLP con una capa oculta de 50 neuronas) se
-generan a partir de una CV de 5 folds sin barajar (distinta del esquema temporal de la
+generan a partir de una CV de 5 folds temporales (mismo esquema que el reflejado en la
 Sección 4.2).
 La integración de este esquema estructural en el flujo se ha llevado a cabo de forma sencilla,
 aprovechando que en RedClasificacion declaramos de forma explícita los tipos de entrada y salida
@@ -105,5 +105,5 @@ Para la evaluación final se han incorporado otros modelos mencionados en la sec
 Voting.
 Como nota extra, cabe declarar que para asegurar la reproducibilidad de los experimentos se ha
 fijado la semilla 104 en la fase de train de MLP, Bagging y AdaBoost. Con todo esto, insistimos
-en que los resultados de modelos como SVM y Stacking pueden sufrir ligeras variaciones entre
-ejecuciones.
+en que los resultados de modelos como SVM y Stacking pueden sufrir pequeñas variaciones entre
+ejecuciones y entre máquinas.

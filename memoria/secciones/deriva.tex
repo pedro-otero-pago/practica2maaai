@@ -41,26 +41,9 @@ la submuestra de entrenamiento.
 \subsection{Efecto de la deriva sobre la evaluación}
 
 La deriva también explica que los resultados de la validación cruzada y los del test no
-coincidan. En la Tabla~\ref{tab:cvTest} se comparan, para las cinco mejores combinaciones, la
-\emph{balanced accuracy} media de la validación cruzada temporal y la que se obtiene en el test.
-
-\begin{table}[H]
-\centering
-\caption{\emph{Balanced accuracy} de las cinco mejores combinaciones en la validación cruzada
-(media de los 5 folds) y en el test.}
-\label{tab:cvTest}
-\begin{tabular}{lrrr}
-\toprule
-Modelo & CV & Test & Diferencia \\
-\midrule
-KNN (LDA, K = 10)                  & 0,800 & 0,805 & $+0{,}005$ \\
-SVM (RFE k = 32, C = 1)            & 0,810 & 0,756 & $-0{,}054$ \\
-MLP (Pearson k = 64, [100, 50])    & 0,745 & 0,928 & $+0{,}183$ \\
-Bagging (KNN, n = 50)              & 0,778 & 0,616 & $-0{,}162$ \\
-AdaBoost (PCA 95~\%)               & 0,368 & 0,236 & $-0{,}132$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+coincidan. En la Tabla~\ref{tab:cincoMejores} (Sección~\ref{sec:evalFinal}) se comparan, para
+las cinco mejores combinaciones, la \emph{balanced accuracy} media de la validación cruzada
+temporal y la que se obtiene en el test.
 
 Por un lado, el modelo final se entrena con todo el entrenamiento, que incluye las 2\,213
 primeras mediciones del batch 10, mientras que en la validación cruzada ningún fold ve datos

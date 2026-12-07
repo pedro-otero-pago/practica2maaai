@@ -1,0 +1,104 @@
+% Memoria · Significación de las variables (Oliver)
+\subsection{Significación de las variables}
+\label{sec:importancia}
+
+Para determinar la importancia de las variables se han utilizado dos modelos, los cuales son los mismos que en
+la fase 6: Random Forest (500 árboles, profundidad 10, semilla 104) y XGBoost (valores por defecto). Lo que evalúa
+la importancia en RF es la reducción de impureza de Gini acumulada en todos los árboles. En XGBoost es la ganancia
+media de las divisiones en las que se usa cada variable. Estas dos se pueden encontrar en el tutorial 04.
+
+Debido a que los árboles no admiten valores ausentes, estos dos modelos han sido entrenados posteriormente a la
+imputación (ajustada solo con train). También sin Min--Max, porque el árbol divide por umbrales y escalar una
+variable no cambia sus divisiones. Por otro lado, las importancias se normalizan para que sumen 1, para poder
+comparar ambos modelos. XGBoost solo devuelve las variables que usa en algún árbol; el resto cuenta como 0.
+
+El método global tiene un modelo con todo el entrenamiento y el método por batches un modelo por batch, teniendo
+del 10 solo su parte de entrenamiento. Por último, dentro de este bloque, para evaluar la estabilidad se utiliza
+la correlación de Spearman entre la importancia de cada batch y la global, y cuántas de sus variables son
+compartidas en el top 10.
+
+\subsubsection*{Variables más relevantes}
+
+En cuanto a las variables más relevantes, se puede mencionar que la importancia está muy repartida. La primera
+variable pesa tan solo el 4,7\,\% (si las 128 variables pesaran lo mismo, cada una tendría $1/128 \approx 0{,}78\,\%$),
+de manera que ninguna puede decidir sola. Destacan los sensores 9, 10, 2, 13 y 15. Dentro de ellos, las
+características que más destacan son las EMA rápidas (EMAi01, EMAd01, EMAi001). En los dos modelos, las dos
+primeras son \texttt{S09\_EMAi01} y \texttt{S02\_EMAd01} (Figura~\ref{fig:importanciaTop20}).
+
+Por otro lado, RF y XGBoost no coinciden completamente (Spearman = 0,60) y esto se debe a que miden cosas
+distintas. El RF suma la reducción de impureza, mientras que XGBoost hace la media de la ganancia por división.
+De manera que a una variable que se usa pocas veces, pero tiene una división muy buena, le corresponde una
+puntuación alta en XGBoost pero baja en RF. Además, XGBoost concentra más la importancia: esto se refleja en las
+primeras variables, que llegan a 0,06, el doble que en el RF. Por ejemplo, \texttt{S09\_EMAi001} es alta en el RF
+(0,031) y baja en XGBoost (0,006).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{importancia_top20.png}
+\caption{Las 20 variables más importantes (ordenadas por la media de ambos modelos), con su importancia
+normalizada en Random Forest y en XGBoost, entrenados con todo el conjunto de entrenamiento.}
+\label{fig:importanciaTop20}
+\end{figure}
+
+\subsubsection*{Estabilidad entre batches}
+
+Con referencia a la estabilidad entre batches, en RF el coeficiente de Spearman con la importancia global se
+encuentra entre 0,45 y 0,83. El batch más grande, que es el 7, es el que más se parece, ya que tiene 0,83 con
+3\,613 filas y, por lo tanto, pesa mucho en el modelo global. Los que menos se parecen son el 4 (0,45), con solo
+161 filas, y el 9 (0,46).
+
+En cambio, XGBoost es mucho menos estable (su Spearman se encuentra entre 0,10 y 0,34). Es decir, con pocas filas
+usa pocas variables: en el batch 4 deja sin usar 94 de 128, 85 en el 5, 74 en el 9 y 63 en el 8, frente a 10--24
+en los batches grandes (6, 7 y 10). Esto provoca que esas variables a cero empaten entre sí y bajen la
+correlación. Para resumir, si se quiere estudiar la estabilidad, el RF es más fiable, ya que reparte la
+importancia entre todas las variables y promedia 500 árboles.
+
+Pero esto presenta una limitación, y es que los batches 3, 4 y 5 no presentan tolueno; entonces, en ellos no se
+puede medir la importancia de las variables que distinguen ese gas, y parte de sus diferencias se deben a la
+composición del batch, no al tiempo.
+
+\subsubsection*{Efecto de la deriva}
+
+Por último, el efecto de la deriva es un factor importante. Se observa que el sensor 1 va perdiendo importancia
+a partir del batch 6 (Figura~\ref{fig:importanciaSensorRF}). En RF suma entre 0,12 y 0,18 en los batches 1--5;
+luego 0,05, 0,02, 0,02 y 0,01 en los batches 6--9, y 0,06 en el 10. XGBoost también lo detecta (entre 0,02 y 0,04
+del batch 6 al 10), a pesar de su ruido (Figura~\ref{fig:importanciaSensorXGB}). El sensor 2, que es su gemelo,
+aguanta hasta el batch 7 y cae en el 8 (0,07) y el 9 (0,01).
+
+Estos datos encajan con el exploratorio inicial: la correlación que existe entre los sensores gemelos 1 y 2 baja
+a 0,91 en el batch 7, a 0,24 en el 8 y a 0,68 en el 9 (Tabla~\ref{tab:gemelos}). En consecuencia, el modelo no se
+fía en gran medida del sensor 1, porque precisamente deja de comportarse como su gemelo. Pero esto no se explica
+por la composición, ya que los batches 6--9 tienen los 6 gases. Además, los sensores 9 y 10 son importantes en
+todos los batches, entonces se consideran los más estables.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{importancia_sensor_rf.png}
+\caption{Importancia de cada sensor (suma de sus 8 características) según el Random Forest entrenado con cada
+batch por separado.}
+\label{fig:importanciaSensorRF}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{importancia_sensor_xgb.png}
+\caption{Importancia de cada sensor (suma de sus 8 características) según el XGBoost entrenado con cada batch
+por separado.}
+\label{fig:importanciaSensorXGB}
+\end{figure}
+
+En cuanto al tipo de característica (RF, Figura~\ref{fig:importanciaCaractRF}): en los batches 1--2 predominan
+las estacionarias (DR y absDR, que son la respuesta final), pero a partir del 3 lo hacen las transitorias de
+subida, que son EMAi001 y EMAi01, es decir, la velocidad de respuesta. En los batches 3--5 se interfiere con la
+ausencia de tolueno, pero se mantiene en los batches 6--7, los cuales tienen todos los gases. Una posible
+explicación a este suceso, planteándolo como una hipótesis, podría ser que esta deriva afecta sobre todo a la
+resistencia de referencia del sensor, lo que afecta directamente a DR y absDR, y no tanto a la velocidad con la
+que se responde.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{importancia_caract_rf.png}
+\caption{Importancia de cada tipo de característica (suma sobre los 16 sensores) según el Random Forest
+entrenado con cada batch por separado.}
+\label{fig:importanciaCaractRF}
+\end{figure}

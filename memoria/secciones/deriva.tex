@@ -37,3 +37,51 @@ entrenamiento, parte de las mediciones de test quedan en el borde o fuera de la 
 ocupa su gas en el entrenamiento, sobre todo la acetona en PCA y el etileno en LDA. En cambio, 
 Isomap, LLE y t-SNE no permiten hacer esta comparación, ya que solo representan los puntos de 
 la submuestra de entrenamiento.
+
+\subsection{Efecto de la deriva sobre la evaluación}
+
+La deriva también explica que los resultados de la validación cruzada y los del test no
+coincidan. En la Tabla~\ref{tab:cvTest} se comparan, para las cinco mejores combinaciones, la
+\emph{balanced accuracy} media de la validación cruzada temporal y la que se obtiene en el test.
+
+\begin{table}[H]
+\centering
+\caption{\emph{Balanced accuracy} de las cinco mejores combinaciones en la validación cruzada
+(media de los 5 folds) y en el test.}
+\label{tab:cvTest}
+\begin{tabular}{lrrr}
+\toprule
+Modelo & CV & Test & Diferencia \\
+\midrule
+KNN (LDA, K = 10)                  & 0,800 & 0,805 & $+0{,}005$ \\
+SVM (RFE k = 32, C = 1)            & 0,810 & 0,756 & $-0{,}054$ \\
+MLP (Pearson k = 64, [100, 50])    & 0,745 & 0,928 & $+0{,}183$ \\
+Bagging (KNN, n = 50)              & 0,778 & 0,616 & $-0{,}162$ \\
+AdaBoost (PCA 95~\%)               & 0,368 & 0,236 & $-0{,}132$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Por un lado, el modelo final se entrena con todo el entrenamiento, que incluye las 2\,213
+primeras mediciones del batch 10, mientras que en la validación cruzada ningún fold ve datos
+del periodo que valida. Por tanto, sería de esperar que el test saliera algo mejor que la
+validación cruzada, como pasa con el KNN. Sin embargo, la SVM, el Bagging y AdaBoost bajan, así
+que este efecto por sí solo no explica las diferencias.
+
+Por otro lado, la métrica depende mucho de cómo está compuesto el test. Etanol y etileno tienen
+solo 60 mediciones cada uno en el test (un 4,3~\%, Tabla~\ref{tab:holdoutClases}), pero en la
+\emph{balanced accuracy} todas las clases pesan lo mismo, $1/6$. Es decir, no reconocer una de
+estas clases cuesta unos 0,17 de \emph{balanced accuracy} y solo unos 0,04 de \emph{accuracy}.
+Esto encaja con lo que le pasa al Bagging, que obtiene 0,616 de \emph{balanced accuracy} frente
+a 0,779 de \emph{accuracy}: falla sobre todo en alguna de las clases pequeñas, que pueden verse
+desplazadas por la deriva. Al contrario, el MLP muestra el patrón opuesto (0,928 frente a
+0,885), es decir, acierta las clases pequeñas. Una posible explicación de su subida, que
+planteamos como hipótesis, es que aprovecha mejor las mediciones del batch 10 que están en el
+entrenamiento. Al tratarse de una única evaluación sobre un único periodo, estas diferencias no
+se pueden contrastar estadísticamente (Sección~\ref{sec:comparativa}).
+
+En conjunto, estos resultados justifican haber usado una validación temporal: una validación
+que mezclara batches habría ocultado este efecto y habría dado una estimación demasiado
+optimista (Sección~\ref{sec:discusion}). En un uso real, un clasificador de este tipo tendría
+que reentrenarse o recalibrarse cada cierto tiempo con mediciones recientes para compensar la
+deriva.

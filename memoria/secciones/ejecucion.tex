@@ -2,4 +2,114 @@
 \section{Instrucciones de ejecución y estructura del código}
 \label{sec:ejecucion}
 
-Pendiente.
+En esta sección se explica cómo llevar a cabo las ejecuciones de los experimentos y la estructura del código. El script principal genera todos los resultados de la memoria sin modificar nada 
+ni pasar parámetros.
+
+\subsection{Contenido de la entrega}
+
+\begin{itemize}
+  \item \texttt{scripts/main.jl}: script principal, que ejecuta en orden las nueve fases pedidas en el
+        enunciado.
+  \item \texttt{src/}: código del proyecto, un archivo por componente (Sección~\ref{sec:estructura}).
+  \item \texttt{environment/}: entorno de Julia (\texttt{Project.toml} y \texttt{Manifest.toml}), con las
+        versiones exactas de los paquetes.
+  \item \texttt{data/}: los diez batches originales (\texttt{batch1.dat} \ldots\ \texttt{batch10.dat}).
+  \item \texttt{results/log.txt}: salida completa de la ejecución.
+  \item \texttt{results/figuras/}: figuras generadas por el script e incluidas en la memoria.
+\end{itemize}
+
+\subsection{Requisitos}
+
+\begin{itemize}
+  \item Julia 1.12.4.
+  \item Conexión a internet en la primera ejecución.
+  \item Unos 4--5\,GB de memoria RAM libres durante la ejecución.
+\end{itemize}
+
+Se recomienda no tener ejecutando más programas pesados como otras sesiones de Julia, máquinas virtuales, etc., debido a que
+si se dispone de poca memoria, podría ralentizar o incluso colapsar la ejecución.
+
+\subsection{Ejecución}
+
+Desde la carpeta raíz del proyecto:
+
+\begin{verbatim}
+julia --project=environment scripts/main.jl
+\end{verbatim}
+
+Una vez se ejecuta, el propio \texttt{main.jl} activa el entorno y llama a \texttt{Pkg.instantiate()}. Si es la primera vez, al principio descarga e instala todos los 
+paquetes (incluido Python para CatBoost), por lo que tarda unos 35--40 minutos, pero en las ejecuciones posteriores no se repite esto. Por otro lado, la ejecución completa
+tiene una duración aproximada de 1 hora sin contar la instalación.
+
+Para guardar la salida completa (resultados y avisos) en \texttt{results/log.txt}:
+
+\begin{verbatim}
+Windows:  cmd /c "julia --project=environment scripts\main.jl > results\log.txt 2>&1"
+Linux:    julia --project=environment scripts/main.jl > results/log.txt 2>&1
+\end{verbatim}
+
+En Windows no se recomienda \texttt{Tee-Object} porque cambia la
+codificación de la salida y estropea los acentos del log.
+
+\subsection{Reproducibilidad y notas sobre el log}
+
+Se usa la semilla 104, que se fija antes de cada bloque de experimentos y también
+en los modelos y particiones con generador propio (Random Forest, la partición del Hard Voting y las
+submuestras de Isomap, LLE y t-SNE).
+
+Se recuerda que entre ordenadores puede haber pequeñas diferencias: el MLP y la SVM pueden variar
+en alguna centésima y la convergencia del ICA depende de la máquina. 
+Por ejemplo: la SVM con RFE $k = 32$ y $C = 1$ dio 0,794 en un equipo y 0,810 en otro con el mismo código.
+
+Sobre el contenido de \texttt{results/log.txt}:
+
+\begin{itemize}
+  \item Al principio del log pueden aparecer líneas de instalación de paquetes
+        (\texttt{Pkg.instantiate}, CondaPkg).
+  \item Los mensajes \texttt{Error: Problem fitting machine(:reduccion, \ldots)} que aparecen
+        en la sección del MLP no son un fallo: corresponden a las configuraciones de ICA que no convergen,
+        que se han especificado como «no converge» en la Tabla~\ref{tab:reduccion}. Salen en esa posición porque los
+        mensajes de error se escriben al momento y las tablas con retraso.
+  \item CatBoost crea la carpeta \texttt{catboost\_info/} con registros de su entrenamiento,
+        que no se utiliza.
+\end{itemize}
+
+\subsection{Estructura del código}
+\label{sec:estructura}
+
+Para conseguir una estructura correcta, cada componente de la práctica tiene su correspondiente archivo dentro de \texttt{src/}
+(Tabla~\ref{tab:estructura}), y \texttt{main.jl} incluye cada uno de estos componentes y los utiliza en las distintas fases. Todo el
+preprocesado que aprende de los datos, como el imputador, el Min--Max, los filtros y las reducciones, se encuentra dentro de la red de
+MLJ (\texttt{modelos/red.jl}); así, en cada fold se ajusta solo con su entrenamiento.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Archivos de \texttt{src/} y fase de \texttt{main.jl} en la que se usan.}
+\label{tab:estructura}
+\begin{tabular}{p{5.2cm}p{8.3cm}c}
+\toprule
+Archivo & Contenido & Fase \\
+\midrule
+\texttt{datos.jl} & Carga de los batches (formato LIBSVM) en un DataFrame & 1 \\
+\texttt{exploracion.jl} & Caracterización de los sensores (signos, gemelos, mediciones sin respuesta) & 2 \\
+\texttt{preprocesado/limpieza.jl} & Reglas fijas de limpieza, aplicadas antes del holdout & 2 \\
+\texttt{preprocesado/ausentes.jl} & Análisis de valores ausentes & 3 \\
+\texttt{preprocesado/holdout.jl} & Holdout temporal (el 10\,\% más reciente) & 3 \\
+\texttt{validacion.jl} & Validación cruzada temporal de 5 folds por batches; \texttt{FoldsFijos} para el Stacking & 3 \\
+\texttt{preprocesado/imputacion.jl}, \texttt{preprocesado/minmax.jl} & Imputador KNN y Min--Max como nodos de MLJ (ajuste solo con entrenamiento) & 3--4 \\
+\texttt{modelos/red.jl} & Learning Network: imputador $\rightarrow$ Min--Max $\rightarrow$ [filtro] $\rightarrow$ [reducción] $\rightarrow$ clasificador & 4 \\
+\texttt{filtros/} & Filtros ANOVA, información mutua, correlación (Pearson, Spearman y Kendall) y RFE & 5 \\
+\texttt{experimentos.jl} & Evaluación de una rejilla de hiperparámetros con la validación temporal (\texttt{TunedModel} + \texttt{Grid}) & 5 \\
+\texttt{modelos/knn.jl}, \texttt{svm.jl}, \texttt{mlp.jl}, \texttt{reduccion.jl} & Experimentos de cada modelo base y de PCA, LDA e ICA & 5 \\
+\texttt{ensembles/ensembles.jl} & Bagging, AdaBoost y EvoTree & 5 \\
+\texttt{estadistica.jl} & Test t de Student pareado y test de Wilcoxon & 5 \\
+\texttt{modelos/finales.jl}, \texttt{ensembles/votacion.jl} & Cinco mejores combinaciones, Random Forest, Hard Voting, Stacking, XGBoost, LightGBM y CatBoost; evaluación en test & 6 \\
+\texttt{visualizacion/} & Proyecciones 2D: PCA, LDA e ICA; Isomap, LLE y t-SNE & 7 \\
+\texttt{importancia.jl} & Importancia de variables con Random Forest y XGBoost & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El archivo \texttt{scripts/setup\_entorno.jl} se utilizó una sola vez para crear el entorno y no forma
+parte de la ejecución.

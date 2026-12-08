@@ -40,6 +40,66 @@ RFE & 64 & 1,0 & 0,784 & 0,758 \\
 \end{tabular}
 \end{table}
 
+\subsection{MLP con filtros de correlación}
+\label{sec:resMLP}
+
+Para el MLP se han usado como filtros las correlaciones de Pearson, Spearman y Kendall. Como
+la clase es nominal (seis gases sin ningún orden), no se puede correlacionar directamente con
+ella, ya que codificarla como $1,\dots,6$ le pondría un orden que no existe. Por eso se ha
+usado un criterio uno contra resto: para cada clase $c$ se calcula la correlación entre la
+variable y el indicador $\mathbb{1}[y = c]$, y la variable se puntúa con el mayor $|\rho|$ de
+las seis clases. El filtro se queda con las $k \in \{16, 32, 64\}$ variables mejor puntuadas y,
+como el resto del preprocesado, se ajusta solo con el entrenamiento de cada fold.
+
+Con un indicador binario y sin empates, Spearman y Kendall son proporcionales:
+$\rho_S = \sqrt{3n / (2(n+1))}\,\tau_b$, donde el factor solo depende del número de filas $n$.
+Es decir, ordenan las variables igual, eligen las mismas $k$ y dan exactamente los mismos
+resultados (Tabla~\ref{tab:mlp}), así que en este problema Kendall no aporta nada respecto a
+Spearman.
+
+Se han probado las arquitecturas $[50]$, $[100]$ y $[100, 50]$, con activación ReLU y salida
+softmax, entrenadas con MLJFlux (Adam y entropía cruzada). Como el enunciado no fija las
+épocas ni el tamaño de lote, se han usado 50 épocas y lotes de 64 (por defecto MLJFlux usa 10
+épocas y lotes de 1, demasiado lento), con la semilla 104 en un generador propio del modelo.
+Además, se ha definido un \emph{builder} propio, porque el de MLJFlux guarda el número de capas
+en su tipo y no deja poner $[50]$ y $[100, 50]$ en la misma rejilla.
+
+\begin{table}[H]
+\centering
+\small
+\caption{MLP: \emph{balanced accuracy} media de los cinco folds de validación temporal según
+el filtro, el número de variables $k$ y la arquitectura. Spearman y Kendall coinciden.}
+\label{tab:mlp}
+\begin{tabular}{llccc}
+\hline
+Filtro & $k$ & $[50]$ & $[100]$ & $[100, 50]$ \\
+\hline
+Sin filtro         & 128 & 0,714 & 0,723 & 0,723 \\
+\hline
+Pearson            & 16  & 0,486 & 0,541 & 0,551 \\
+                   & 32  & 0,631 & 0,651 & 0,673 \\
+                   & 64  & 0,734 & 0,743 & \textbf{0,745} \\
+\hline
+Spearman / Kendall & 16  & 0,385 & 0,382 & 0,412 \\
+                   & 32  & 0,535 & 0,592 & 0,634 \\
+                   & 64  & 0,728 & 0,725 & 0,733 \\
+\hline
+\end{tabular}
+\end{table}
+
+Lo que más influye en el resultado es el número de variables, mucho más que la arquitectura:
+con $k = 16$ el MLP cae hasta 0,38--0,55, y solo con $k = 64$ los filtros igualan o mejoran
+un poco al MLP sin filtrar. La mejor configuración es Pearson con $k = 64$ y $[100, 50]$
+(0,745), pero las cinco mejores no se diferencian de forma significativa
+(Sección~\ref{sec:estadistica}).
+
+Por último, hay que tener en cuenta la regla aproximada de unos 6 ejemplos por peso al
+entrenar una red desde cero. Con 128 entradas y 6 salidas, $[50]$ tiene 6\,756 pesos, $[100]$
+13\,506 y $[100, 50]$ 18\,256, frente a solo 12\,485 mediciones de entrenamiento. Con $k = 64$
+la primera capa se reduce a la mitad y la arquitectura elegida queda en 11\,856 pesos, pero
+sigue muy por debajo de la regla, por lo que hay riesgo de sobreajuste. Esto ayuda a
+entender por qué el filtro con $k = 64$ mejora ligeramente al MLP sin filtrar.
+
 \subsection{Reducción por proyección con KNN}
 \label{sec:resReduccion}
 
@@ -80,6 +140,56 @@ ICA & 100 componentes & 0,602 & 0,559 & ok \\
 \hline
 \end{tabular}
 \end{table}
+
+
+\subsection{Ensembles: Bagging, AdaBoost y EvoTree}
+\label{sec:resEnsembles}
+
+Siguiendo el enunciado, se han probado tres ensembles: Bagging de KNN ($K = 5$) con 10 y 50
+estimadores, AdaBoost con 5 \emph{stumps} (árboles de un solo corte) y EvoTree con 50 y 100
+estimadores y \emph{learning rate} 0,2. Cada uno se ha evaluado sin reducción y con PCA al
+95~\% de la varianza, dentro de la misma red y con la misma validación temporal que el resto
+de modelos (Tabla~\ref{tab:ensembles}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Ensembles: \emph{balanced accuracy} media de los cinco folds de validación temporal,
+sin reducción y con PCA al 95~\%.}
+\label{tab:ensembles}
+\begin{tabular}{llcc}
+\hline
+Modelo & Estimadores & Sin reducción & PCA 95~\% \\
+\hline
+Bagging (KNN, $K = 5$) & 10  & 0,777 & 0,720 \\
+                       & 50  & \textbf{0,778} & 0,721 \\
+AdaBoost (stumps)      & 5   & 0,343 & 0,368 \\
+EvoTree                & 50  & 0,747 & 0,734 \\
+                       & 100 & 0,750 & 0,733 \\
+\hline
+\end{tabular}
+\end{table}
+
+El mejor ensemble es el Bagging sin reducción (0,778), aunque prácticamente no mejora al KNN
+solo (0,779 sin filtro con $K = 1$). Esto tiene sentido, ya que el Bagging reduce sobre todo la
+varianza de modelos inestables, como los árboles, y el KNN ya es un modelo estable. Además,
+pasar de 10 a 50 estimadores no cambia nada, ni en el Bagging ni en EvoTree. Por otro lado, el
+PCA empeora el Bagging en unos 6 puntos: al quedarse solo con el 95~\% de la varianza se
+pierde información que el KNN sí usaba para calcular distancias. En cambio, a EvoTree apenas le
+afecta, ya que los árboles eligen por sí mismos las variables con las que cortan.
+
+AdaBoost se queda en 0,34--0,37, muy por debajo del resto, aunque por encima del azar
+($1/6 \approx 0{,}17$). La causa está en la configuración que pide el enunciado: cinco cortes
+de una sola variable no son suficientes para separar seis clases. Por ejemplo, en el fold 5
+(batches 9--10) casi todas sus predicciones son etileno o acetona, que acierta en un 77~\% y un
+93~\% de los casos respectivamente; el amoníaco no lo predice ninguna vez, y el etanol y el
+acetaldehído casi nunca.
+
+Según los tests de la Sección~\ref{sec:estadistica}, AdaBoost es significativamente peor que
+todos los demás ensembles, mientras que el número de estimadores no tiene un efecto
+significativo y el Bagging y EvoTree sin reducción no se diferencian de forma significativa.
+Para las cinco mejores combinaciones se ha elegido la configuración de mayor media de cada
+modelo: el Bagging con 50 estimadores sin reducción y AdaBoost con PCA al 95~\%.
 
 
 \subsection{Visualización de las proyecciones}

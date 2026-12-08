@@ -2,4 +2,50 @@
 \section{Conclusiones finales}
 \label{sec:conclusiones}
 
-Pendiente.
+Empezando por la preparación de datos, la limpieza que se hizo ha dado como resultado la eliminación de 38
+mediciones defectuosas, y solamente quedaron 2 ausentes, que fueron imputados con KNN. Además, la eliminación
+de las defectuosas está respaldada por su distancia al entrenamiento: la distancia de cada una a la medición de
+entrenamiento más parecida tiene una mediana de 0,919, mientras que para las mediciones del test es de 0,136.
+Es decir, las defectuosas quedan mucho más lejos de cualquier medición normal (Sección~\ref{sec:defectuosas}).
+
+Para determinar qué modelo es el mejor, discernimos entre validación cruzada y test. En la primera, gana la SVM
+con RFE ($k = 32$, $C = 1$) con 0,810, a lo que le sigue el KNN con LDA (0,800). De todas maneras, dentro de
+cada familia de modelos las diferencias entre las mejores configuraciones no son significativas
+(Sección~\ref{sec:estadistica}). Por otro lado, en test el ganador es el MLP (0,928), después LightGBM (0,821)
+y después el KNN con LDA (0,805). Se debe recalcar que ningún modelo compuesto supera al mejor modelo base: esto
+sucede con el Stacking (0,724), que con la CV temporal queda por debajo de sus propios modelos base, y con el
+Hard Voting (0,701), porque cada SVM solo trabaja con un tercio de los datos. Por último, AdaBoost con 5
+\emph{stumps} no tiene capacidad para separar las 6 clases (0,236).
+
+Con referencia a los filtros y la reducción, en el MLP influye más el número de variables que la arquitectura en
+sí: con $k = 16$ cae hasta 0,38--0,55, mientras que con $k = 64$ se iguala o mejora al MLP sin filtrar. En las
+reducciones, el LDA está claramente por encima de las demás, al contrario que ICA, que da problemas de
+convergencia: el algoritmo iterativo no alcanza la tolerancia en 4 de las 6 configuraciones probadas. Spearman y
+Kendall son equivalentes en este problema, debido a que, frente al indicador binario de cada clase, sus valores
+son proporcionales y seleccionan las mismas variables (Sección~\ref{sec:resMLP}).
+
+Se debe destacar el factor de la deriva: el sensor 1 pierde casi toda su importancia a partir del batch 6, a la
+vez que se descorrelaciona de su gemelo (Sección~\ref{sec:importancia}). El test sale fuera del rango del
+entrenamiento (el Min--Max, ajustado con el entrenamiento, da valores entre $-0{,}455$ y $1{,}184$ en el test),
+porque con la deriva las mediciones más recientes alcanzan valores que no aparecen en el entrenamiento. Incluso
+dentro del batch 10 hay mediciones que ya han derivado: las últimas 60 de acetaldehído, que están en el test,
+responden distinto que las anteriores de ese mismo batch (Sección~\ref{sec:deriva}). Esto contribuye a que la CV
+y el test no coincidan: el MLP sube 0,183 (de 0,745 a 0,928), mientras que el Bagging baja 0,162 (de 0,778 a
+0,616). Además, la importancia pasa de las características estacionarias (DR, absDR) a las transitorias (EMA);
+como hipótesis, esto podría deberse a que la deriva afecta sobre todo a la resistencia de referencia de los
+sensores, de la que dependen DR y absDR.
+
+Por todo esto se utilizó una validación temporal, tanto en el holdout como en la validación cruzada: con una
+validación aleatoria se habrían obtenido estimaciones demasiado optimistas, porque el modelo se entrenaría con
+mediciones posteriores a las que evalúa. Todo el preprocesado que aprende de los datos (imputador, Min--Max,
+filtros y reducciones) se realiza dentro de la red, por lo que se ajusta solo con el entrenamiento
+correspondiente a cada fold. Por otro lado, el test solo se ha empleado una vez, al final.
+
+Existieron distintas limitaciones y posibles mejoras durante el desarrollo de la práctica. La primera es que el
+test es solo un periodo, que se encuentra al final del batch 10, y está muy desbalanceado (solo 60 mediciones de
+etanol y de etileno). Como resultado, la \emph{balanced accuracy} en test es muy sensible a pocos fallos. Además,
+con 5 folds los tests estadísticos tienen poca potencia, es decir, es difícil que una diferencia real llegue a
+ser significativa (el test de Wilcoxon, por ejemplo, no puede bajar de 0,0625). Por otro lado, algunos de los
+resultados pueden variar dependiendo del ordenador que ejecute el script (MLP, SVM y convergencia del ICA). Si
+este clasificador se utilizara en un contexto real, habría que reentrenarlo y recalibrarlo periódicamente,
+proporcionándole mediciones recientes.

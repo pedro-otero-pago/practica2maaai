@@ -23,32 +23,34 @@ tamaño. La decisión se toma con la t pareada al 5~\%; es decir, la columna
 Entre las cinco mejores configuraciones de KNN no hay ninguna diferencia significativa: los
 p-valores de la t van de 0,49 a 0,94. Lo mismo ocurre con el MLP, con p-valores entre 0,60 y
 0,97; además, Spearman y Kendall dan exactamente los mismos resultados en todos los folds
-($p = 1$), ya que, como se explicó en la Sección~\ref{sec:resultados}, seleccionan las mismas
+($p = 1$), ya que, como se explicó en la Sección~\ref{sec:resMLP}, seleccionan las mismas
 variables. Por tanto, en estas dos familias la configuración elegida es la de mayor media,
 pero no se puede afirmar que sea mejor que las siguientes.
 
-En los ensembles, 20 de las 45 comparaciones salen significativas al 5~\%. Dieciséis son
-todas las comparaciones en las que participa AdaBoost ($p \le 0{,}0012$), que queda muy por
-debajo del resto. Las otras cuatro comparan el Bagging sin reducción con el Bagging con PCA al
-95~\% ($p$ entre 0,010 y 0,013), lo que indica que el PCA empeora el Bagging. En cambio, pasar
-de 10 a 50 estimadores no cambia nada ni en el Bagging ni en EvoTree, y el Bagging y EvoTree
-sin reducción tampoco se diferencian de forma significativa.
+En los ensembles, 20 de las 45 comparaciones salen significativas al 5~\%. Dieciséis de
+ellas son comparaciones de AdaBoost con otros modelos ($p \le 0{,}0012$), que queda muy por
+debajo del resto. AdaBoost participa en 17 comparaciones, pero la que enfrenta sus dos
+versiones (sin reducción y con PCA) no es significativa ($p = 0{,}31$). Las otras cuatro 
+comparan el Bagging sin reducción con el Bagging con PCA al 95~\% ($p$ entre 0,010 y 0,013), 
+lo que indica que el PCA empeora el Bagging. En cambio, pasar de 10 a 50 estimadores no 
+cambia nada ni en el Bagging ni en EvoTree, y el Bagging y EvoTree sin reducción tampoco se 
+diferencian de forma significativa.
 
 \subsection{Limitaciones}
 
 Con solo 5 folds, el p-valor más pequeño que puede dar el test de Wilcoxon es
 $2/2^5 = 0{,}0625$, así que nunca puede ser significativo al 5~\%; por eso las
-comparaciones de AdaBoost, aunque las diferencias son enormes, se quedan en 0,0625. Por este
-motivo la decisión se toma con la t. Al mismo tiempo, la t pareada con 5 observaciones tiene
-poca potencia: que una diferencia no sea significativa no demuestra que dos modelos sean
-iguales, solo que con estos datos no se puede distinguir.
+comparaciones de AdaBoost con otros modelos, aunque las diferencias son enormes, se quedan en 
+0,0625. Por este motivo la decisión se toma con la t. Al mismo tiempo, la t pareada con 5 
+observaciones tiene poca potencia: que una diferencia no sea significativa no demuestra que dos 
+modelos sean iguales, solo que con estos datos no se puede distinguir.
 
 Además, al hacer muchas comparaciones a la vez aumenta la probabilidad de encontrar alguna
 significativa por azar: con 45 comparaciones al 5~\% cabría esperar unas dos aunque no hubiera
 ninguna diferencia real. Si se aplica la corrección de Holm a los p-valores del log, las
-dieciséis comparaciones de AdaBoost siguen siendo significativas, pero las cuatro del Bagging
-con PCA dejan de serlo. Es decir, el efecto negativo del PCA en el Bagging es una indicación,
-pero no un resultado concluyente.
+dieciséis comparaciones de AdaBoost con otros modelos siguen siendo significativas, pero las 
+cuatro del Bagging con PCA dejan de serlo. Es decir, el efecto negativo del PCA en el Bagging 
+es una indicación, pero no un resultado concluyente.
 
 Por último, los tests solo comparan configuraciones dentro de una misma familia. La
 comparación entre familias se hace sobre el test (Sección~\ref{sec:comparativa}), que es una

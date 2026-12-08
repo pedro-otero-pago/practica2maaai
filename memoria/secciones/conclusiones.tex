@@ -46,6 +46,6 @@ test es solo un periodo, que se encuentra al final del batch 10, y está muy des
 etanol y de etileno). Como resultado, la \emph{balanced accuracy} en test es muy sensible a pocos fallos. Además,
 con 5 folds los tests estadísticos tienen poca potencia, es decir, es difícil que una diferencia real llegue a
 ser significativa (el test de Wilcoxon, por ejemplo, no puede bajar de 0,0625). Por otro lado, algunos de los
-resultados pueden variar dependiendo del ordenador que ejecute el script (MLP, SVM y convergencia del ICA). Si
+resultados pueden variar dependiendo del ordenador que ejecute el script (la SVM, el Hard Voting y el Stacking, que la usan, y la convergencia del ICA). Si
 este clasificador se utilizara en un contexto real, habría que reentrenarlo y recalibrarlo periódicamente,
 proporcionándole mediciones recientes.

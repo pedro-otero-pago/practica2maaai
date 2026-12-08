@@ -2,6 +2,91 @@
 \section{Resultados experimentales}
 \label{sec:resultados}
 
+\subsection{KNN con filtros ANOVA e información mutua}
+\label{sec:resKNN}
+
+Dentro del filtro ANOVA, para cada una de las variables se calcula el estadístico $F$ del ANOVA
+de un factor (con las $G = 6$ clases como grupos y $N$ mediciones) y se conservan las $k$
+variables con mayor $F$:
+\[
+F = \frac{SS_{\mathrm{entre}} / (G - 1)}{SS_{\mathrm{dentro}} / (N - G)}.
+\]
+$F$ mide cuánto se separan las medias de cada gas respecto a la variabilidad dentro de cada gas.
+Se prueba con $k \in \{16, 32, 64\}$, que son 1/8, 1/4 y 1/2 de las 128 variables.
+
+Aquí se ha detectado un error en el código del tutorial 02. En HypothesisTests,
+\texttt{SSt}$_i$ y \texttt{SSe}$_i$ son vectores, con un valor por grupo. En cambio, el tutorial los
+divide como si fueran números, así que la operación da error, el \texttt{try/catch} lo oculta y
+asigna $F = 0$ a todas las variables. Como resultado, el filtro acaba cogiendo las primeras $k$
+columnas sin ningún criterio. Para corregirlo, sumamos los valores de cada grupo antes de hacer
+la división y, en caso de que una variable sea constante, $F$ no está definido y se le asigna
+el valor 0.
+
+Para el filtro de información mutua, la fórmula empleada es la siguiente:
+\[
+I(X; Y) = \sum_{b} \sum_{c} p(b, c) \log \frac{p(b, c)}{p(b)\, p(c)},
+\]
+donde $b$ recorre los intervalos de la variable y $c$ las clases. Las variables son de carácter
+continuo, así que primero se discretizan en $B = 10$ intervalos de la misma frecuencia
+(cuantiles), no de igual anchura. Esto es debido a que, si se usaran intervalos con la misma
+anchura, los valores extremos de DR dejarían la mayor parte de los datos dentro de un solo
+intervalo. Una diferencia que este filtro tiene con ANOVA es que detecta cualquier dependencia
+con la clase, al contrario que ANOVA, que solo detecta las diferencias de medias. Por otro lado,
+se usan los mismos valores de $k$ y la implementación es propia, sin librería. Por último, como
+los filtros se encuentran dentro de la red, se ajustan solo con el entrenamiento de cada fold.
+
+\begin{table}[H]
+\centering
+\small
+\caption{KNN: \emph{balanced accuracy} media de los cinco folds de validación temporal según
+el filtro, el número de variables $k$ y el número de vecinos $K$.}
+\label{tab:knn}
+\begin{tabular}{llccc}
+\hline
+Filtro & $k$ & $K = 1$ & $K = 10$ & $K = 20$ \\
+\hline
+Sin filtro & 128 & 0,779 & 0,772 & 0,759 \\
+\hline
+ANOVA      & 16  & 0,669 & 0,675 & 0,662 \\
+           & 32  & 0,681 & 0,674 & 0,683 \\
+           & 64  & \textbf{0,795} & 0,792 & 0,785 \\
+\hline
+MI         & 16  & 0,568 & 0,569 & 0,610 \\
+           & 32  & 0,604 & 0,574 & 0,601 \\
+           & 64  & 0,772 & 0,761 & 0,744 \\
+\hline
+\end{tabular}
+\end{table}
+
+Las mejores marcas de las 21 configuraciones (Tabla~\ref{tab:knn}) son las siguientes: ANOVA
+con $k = 64$ y $K = 1$ (0,795), seguido de ANOVA con $k = 64$ y $K = 10$ (0,792), ANOVA con
+$k = 64$ y $K = 20$ (0,785) y sin filtro con $K = 1$ (0,779).
+
+Se destaca $k = 64$, que es el mejor valor en los dos filtros. En cambio, con 16 o 32 variables
+el resultado cae mucho: con ANOVA queda en 0,66--0,68, unas 0,10 menos que sin filtro, y con MI
+en 0,57--0,61, entre 0,15 y 0,21 menos. Esto se puede explicar porque la información disponible
+para distinguir los gases se encuentra repartida entre los distintos sensores y
+características, así que al quedarse con pocas variables se pierde.
+
+Por otro lado, ANOVA supera a MI con todos los $k$ y $K$. Se plantea la hipótesis de que el KNN
+clasifica por distancia, lo que depende directamente de que las medias de cada gas estén
+separadas, que es precisamente lo que mide $F$. Además, la MI con 10 intervalos es una
+estimación aproximada: dentro de cada intervalo se pierde cómo se distribuyen los valores, y el
+resultado depende del número de intervalos elegido. En cuanto al valor de $K$, sin filtro y con
+ANOVA $k = 64$ el resultado baja al subir $K$ (sin filtro: 0,779 $\rightarrow$ 0,772
+$\rightarrow$ 0,759).
+
+Por último, y no por ello menos importante, se observa que no existen diferencias
+significativas: en el test pareado entre las cinco mejores configuraciones de KNN
+(Sección~\ref{sec:estadistica}), ninguna diferencia es lo suficientemente grande como para
+considerarse significativa ($p$ del $t$ entre 0,49 y 0,94). La mejora de ANOVA con $k = 64$
+frente a sin filtro no se puede asegurar. Por lo tanto, centrándonos en el comportamiento
+medio, la configuración elegida para el KNN es LDA con $K = 10$ (0,800,
+Sección~\ref{sec:resReduccion}).
+
+\subsection{SVM con filtro RFE}
+\label{sec:resSVM}
+
 En la evaluación de las máquinas de vectores de soporte (SVM), el parámetro de regularización
 $C = 0{,}1$ obtiene de forma sistemática los peores resultados en las diferentes configuraciones
 probadas (Tabla~\ref{tab:svm}). Esto indica que se aplica una penalización excesiva, que impide
@@ -196,8 +281,8 @@ modelo: el Bagging con 50 estimadores sin reducción y AdaBoost con PCA al 95~\%
 \label{sec:visualizacion}
 
 Para analizar y entender de forma visual la estructura del conjunto de datos, proyectamos a dos
-dimensiones las observaciones imputadas y normalizadas. Las técincas de reducción PCA, LDA e ICA
-se ajustan con el entrenamiento y se aplican después a test. Las tecnicas no lineales
+dimensiones las observaciones imputadas y normalizadas. Las técnicas de reducción PCA, LDA e ICA
+se ajustan con el entrenamiento y se aplican después a test. Las técnicas no lineales
 como Isomap, LLE o t-SNE se han ajustado con una submuestra del entrenamiento y se proyectan
 únicamente los puntos de ajuste (no se proyectan las instancias de test).
 Isomap, LLE y t-SNE se han implementado como modelos propios compatibles con MLJ (en base a los wrappers). 
@@ -206,7 +291,7 @@ hace que los 3 modelos se ajusten sobre una submuestra aleatoria de 2000 instanc
 entrenamiento.
 
 Dentro de las proyecciones lineales, LDA (Figura~\ref{fig:lda}) ofrece una mayor separabilidad
-entree gases, resultado que es el esperado al optimizar la discriminación entre clases. PCA
+entre gases, resultado que es el esperado al optimizar la discriminación entre clases. PCA
 (Figura~\ref{fig:pca}) e ICA (Figura~\ref{fig:ica}) en cambio, muestran un solapamiento entre
 categorías en sus resultados. En LDA, los puntos correspondientes al conjunto de prueba
 (triángulos) quedan en las zonas exteriores de las agrupaciones de su clase en entrenamiento,
@@ -240,9 +325,9 @@ triángulos: test.}
 Con el objetivo de capturar patrones o geometrías no lineales, Isomap construye un grafo de
 vecinos más cercanos. A partir de este grafo, se calculan las distancias geodésicas entre todos
 los puntos de la submuestra, y se proyectan en dos dimensiones preservando estas distancias.
-En la Figura~\ref{fig:isomap} se puede observar como el etileno forma un arco largo y bien separado, el amoniaco queda
-compacto y el etanol, la acetona, el acetalehido y el tolueno se superponen en la zona central.
-La acetona se extiende en forma de dos colas. El uso de esta "incrustación" de isomap, separa
+En la Figura~\ref{fig:isomap} se puede observar cómo el etileno forma un arco largo y bien separado, el amoníaco queda
+compacto y el etanol, la acetona, el acetaldehído y el tolueno se superponen en la zona central.
+La acetona se extiende en forma de dos colas. El uso de esta «incrustación» de Isomap, separa
 bien dos gases, pero no resuelve el solapamiento del resto en 2 dimensiones.
 
 \begin{figure}[H]
@@ -274,11 +359,11 @@ de 2000 instancias del conjunto de entrenamiento (misma metodología que Isomap 
 La filosofía de t-SNE es que los puntos próximos en el espacio original (128 variables) queden próximos
 en el espacio proyectado final.
 Lo que se observa en la Figura~\ref{fig:tsne} es que el t-SNE consigue separar de forma más clara algunas
-clases de gases (etileno, amoniaco y etanol). Por otro lado, la acetona, el tolueno y el acetaldehído quedan repartidos
-en varias zonas del espacio proyectado, donde se superponen, mezclandose entre sí.
+clases de gases (etileno, amoníaco y etanol). Por otro lado, la acetona, el tolueno y el acetaldehído quedan repartidos
+en varias zonas del espacio proyectado, donde se superponen, mezclándose entre sí.
 Que una misma clase aparezca repartida en varias zonas es compatible con la deriva temporal entre batches,
 aunque en este trabajo no se ha comprobado. Además, t-SNE es fiable únicamente en la vecindad local de las
-muestras, no las distancias ni tamaños relativos de los clusters. Por lo tanto, no podemos interpretar
+muestras, no en las distancias ni en los tamaños relativos de los clusters. Por lo tanto, no podemos interpretar
 la distancia entre gases como una medida de similitud.
 
 \begin{figure}[H]
@@ -296,8 +381,8 @@ Las 38 mediciones defectuosas eliminadas en la limpieza no aparecen en las figur
 (ya que las proyecciones no lineales solo representan los puntos de ajuste). Así, las estudiamos a partir de su distancia 
 al conjunto de entrenamiento en el espacio original. Para esto, procesamos cada observación defectuosa tal cual 
 (sin marcar sus ceros como valores ausentes) aplicando el imputador y el escalado Min-Max ajustados previamente con el entrenamiento.
-Así, se calcula la distancia euclídea hasta su vecino más cercano dentro de el conjunto en las 128 variables.
-Este procedimiento se repite de la misma manera  sobre el conjunto de prueba como referencia. 
+Así, se calcula la distancia euclídea hasta su vecino más cercano dentro del conjunto en las 128 variables.
+Este procedimiento se repite de la misma manera sobre el conjunto de prueba como referencia. 
 Los resultados muestran que la distancia mediana de las defectuosas alcanza 0,919 frente a 0,136 en el conjunto de prueba.
 En conjunto, estos valores destacan un comportamiento no natural respecto a las lecturas normales, lo que 
 respalda su exclusión durante el preprocesado. De todas formas, la distancia no es un criterio absoluto para determinar si una 

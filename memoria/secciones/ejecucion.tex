@@ -57,8 +57,10 @@ Se usa la semilla 104, que se fija antes de cada bloque de experimentos y tambi�
 en los modelos y particiones con generador propio (Random Forest, la partición del Hard Voting y las
 submuestras de Isomap, LLE y t-SNE).
 
-Se recuerda que entre ordenadores puede haber pequeñas diferencias: el MLP y la SVM pueden variar
-en alguna centésima y la convergencia del ICA depende de la máquina. 
+Se recuerda que entre ordenadores puede haber pequeñas diferencias: la SVM (y, con ella, el Hard Voting y el
+Stacking, que la usan) puede variar en alguna centésima, porque LIBSVM estima las probabilidades con
+una validación cruzada interna aleatoria, y la convergencia del ICA depende de la máquina. El MLP no
+varía, ya que usa su propia semilla. 
 Por ejemplo: la SVM con RFE $k = 32$ y $C = 1$ dio 0,794 en un equipo y 0,810 en otro con el mismo código.
 
 Sobre el contenido de \texttt{results/log.txt}:

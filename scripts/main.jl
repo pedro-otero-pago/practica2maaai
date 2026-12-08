@@ -206,7 +206,8 @@ mejoresSVM.nombre = mejoresSVM.filtro .* " " .*
     replace.(mejoresSVM.configuracion, "filtro.k = " => "k=", ", clasificador.cost = " => " C=",
              "clasificador.cost = " => "C=")
 show(compararModelos(mejoresSVM); allrows = true, allcols = true, truncate = 0)
-println()
+graficoFolds(mejoresSVM, "SVM: 5 mejores configuraciones por fold", joinpath(RESULTS, "figuras", "folds_svm.png"))
+println("\nFigura: results/figuras/folds_svm.png")
 
 println("\nKNN(K = 10) con PCA, LDA e ICA:")
 Random.seed!(104) # FastICA parte de una matriz aleatoria: fijamos una semilla fija para reproducir el log
@@ -229,7 +230,8 @@ mejoresKNN = sort(candidatosKNN, :balanced_acc, rev = true)[1:5, :]
 show(mejoresKNN[:, [:nombre, :balanced_acc]]; allrows = true, allcols = true, truncate = 0)
 println()
 show(compararModelos(mejoresKNN); allrows = true, allcols = true, truncate = 0)
-println()
+graficoFolds(mejoresKNN, "KNN: 5 mejores configuraciones por fold", joinpath(RESULTS, "figuras", "folds_knn.png"))
+println("\nFigura: results/figuras/folds_knn.png")
 
 println("\nMLP ([50], [100], [100, 50]) sin filtro y con Pearson, Spearman y Kendall (k = 16, 32, 64):")
 Random.seed!(104)
@@ -242,7 +244,8 @@ mejoresMLP = sort(resMLP, :balanced_acc, rev = true)[1:5, :]
 mejoresMLP.nombre = mejoresMLP.filtro .* " " .*
     replace.(mejoresMLP.configuracion, "filtro.k = " => "k=", ", clasificador.builder.hidden = " => " ")
 show(compararModelos(mejoresMLP); allrows = true, allcols = true, truncate = 0)
-println()
+graficoFolds(mejoresMLP, "MLP: 5 mejores configuraciones por fold", joinpath(RESULTS, "figuras", "folds_mlp.png"))
+println("\nFigura: results/figuras/folds_mlp.png")
 
 println("\nEnsembles (Bagging KNN K = 5, AdaBoost 5 stumps, EvoTree η = 0.2), sin reducción y con PCA 95 %:")
 Random.seed!(104)
@@ -255,7 +258,8 @@ abrev = Dict("Bagging (KNN, K = 5)" => "Bag", "AdaBoost (stumps)" => "Ada", "Evo
 resEns.nombre = [abrev[r.modelo] * last(split(r.configuracion, " = ")) *
                  (r.reduccion == "Sin reducción" ? " SR" : " PCA") for r in eachrow(resEns)]
 show(compararModelos(resEns); allrows = true, allcols = true, truncate = 0)
-println()
+graficoFolds(resEns, "Ensembles: 10 configuraciones por fold", joinpath(RESULTS, "figuras", "folds_ensembles.png"))
+println("\nFigura: results/figuras/folds_ensembles.png")
 
 println("\nAdaBoost (5 stumps, sin reducción), acierto por clase en el fold 5 (batches 9–10):")
 show(aciertoPorClase(RedClasificacion(clasificador = nuevoAdaBoost()), X, y, folds[5]); allrows = true)

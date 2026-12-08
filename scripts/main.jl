@@ -199,6 +199,13 @@ println("\nSVM (C = 0.1, 0.5, 1.0) sin filtro y con RFE (k = 16, 32, 64):")
 Random.seed!(104)
 resSVM = experimentosSVM(X, y, folds)
 show(resSVM[:, [:filtro, :configuracion, :balanced_acc, :accuracy]]; allrows = true, allcols = true, truncate= 0)
+
+println("\nTest pareado (t de Student y Wilcoxon) entre las 5 mejores configuraciones de la SVM:")
+mejoresSVM = sort(resSVM, :balanced_acc, rev = true)[1:5, :]
+mejoresSVM.nombre = mejoresSVM.filtro .* " " .*
+    replace.(mejoresSVM.configuracion, "filtro.k = " => "k=", ", clasificador.cost = " => " C=",
+             "clasificador.cost = " => "C=")
+show(compararModelos(mejoresSVM); allrows = true, allcols = true, truncate = 0)
 println()
 
 println("\nKNN(K = 10) con PCA, LDA e ICA:")

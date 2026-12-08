@@ -285,6 +285,10 @@ dimensiones las observaciones imputadas y normalizadas. Las técnicas de reducci
 se ajustan con el entrenamiento y se aplican después a test. Las técnicas no lineales
 como Isomap, LLE o t-SNE se han ajustado con una submuestra del entrenamiento y se proyectan
 únicamente los puntos de ajuste (no se proyectan las instancias de test).
+Esto es porque los tres métodos no aprenden una transformación explícita. En vez de eso, calculan
+directamente las coordenadas de los puntos con los que se ajustan. Proyectar instancias nuevas
+exigiría una aproximación (ejemplo: sobre sus vecinos más cercanos en el entrenamiento),
+por lo que no se aplican al conjunto de test y solo se representan los puntos empleados en el ajuste.
 Isomap, LLE y t-SNE se han implementado como modelos propios compatibles con MLJ (en base a los wrappers). 
 El coste de trabajar con matrices de $n \times n$ (las distancias en Isomap y la reconstrucción de pesos en LLE)
 hace que los 3 modelos se ajusten sobre una submuestra aleatoria de 2000 instancias del conjunto de

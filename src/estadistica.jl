@@ -2,7 +2,7 @@
 #  estadistica.jl — Comparación estadística de modelos sobre los
 #  mismos folds (balanced accuracy por fold): t pareado y Wilcoxon
 # =============================================================
-using HypothesisTests, DataFrames, Statistics
+using HypothesisTests, DataFrames, Statistics, Plots
 
 """
 Compara por parejas las configuraciones de `tabla` (salida de evaluarRejilla
@@ -25,4 +25,27 @@ function compararModelos(tabla::DataFrame; alfa = 0.05)
         push!(res, (tabla.nombre[i], tabla.nombre[j], mean(d), pt, pw, pt < alfa))
     end
     return res
+end
+
+
+"""
+Dibuja la balanced accuracy de cada configuración de `tabla` (columnas :nombre y
+:balanced_fold) en cada fold de la validación temporal, una línea por configuración,
+y guarda la figura en `archivo`. Las líneas solo unen los valores de una misma
+configuración para seguirla de un fold a otro: los folds no son una serie continua.
+"""
+function graficoFolds(tabla::DataFrame, titulo, archivo)
+    nfolds = length(tabla.balanced_fold[1])
+    p = plot(title = titulo, xlabel = "Fold de validación temporal",
+             ylabel = "Balanced accuracy", xticks = 1:nfolds,
+             legend = :outerbottom, size = (900, 650))
+    for (i, fila) in enumerate(eachrow(tabla))
+        media = mean(fila.balanced_fold)
+        texto = replace(rpad(string(round(media, digits = 3)), 5, "0"), "." => ",")
+        plot!(p, 1:nfolds, fila.balanced_fold; marker = :circle, markersize = 5,
+              linewidth = 2, color = palette(:tab10)[i], label = "$(fila.nombre) ($texto)")
+    end
+    mkpath(dirname(archivo))
+    savefig(p, archivo)
+    return p
 end

@@ -33,8 +33,8 @@ entrenamiento. El final del batch 10 incluye las 120 filas con formato alternati
 que son válidas (Sección~\ref{sec:limpieza}). La Tabla~\ref{tab:holdoutClases} recoge la distribución de clases
 en cada conjunto.
 
-Aunque el enunciado habla de reservar los batches más recientes como test, para poder satisfacer el 10\,\%
-correspondiente a test se ha optado por una partición del último batch, el 10. Esto se debe a que el tamaño de
+Aunque el enunciado se menciona que se debería reservar los batches más recientes como test, para poder satisfacer 
+el 10\,\% correspondiente a test se ha optado por una partición del último batch, el 10. Esto se debe a que el tamaño de
 este batch abarca el 26\,\% del dataset (3\,600 mediciones de 13\,872). Entonces, utilizar este batch entero
 implicaría más del doble de datos para test y lo eliminaría por completo del entrenamiento. Además, el batch 9
 tiene 470 mediciones (3,4\,\%), de manera que es imposible juntarlo con otro batch para satisfacer el 10\,\%:

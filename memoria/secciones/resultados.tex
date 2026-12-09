@@ -91,12 +91,13 @@ En la evaluación de las máquinas de vectores de soporte (SVM), el parámetro d
 $C = 0{,}1$ obtiene de forma sistemática los peores resultados en las diferentes configuraciones
 probadas (Tabla~\ref{tab:svm}). Esto indica que se aplica una penalización excesiva, que impide
 al modelo ajustarse correctamente a las fronteras de decisión de los seis gases. Empleando $C = 1$,
-las configuraciones con RFE ($k = 32, 64$) superan al modelo base sin filtro (0,765): la peor es $k = 16$
-con 0,757 de \emph{balanced accuracy}, superada por $k = 32$ (0,810) y $k = 64$ (0,784). 
+las configuraciones con RFE ($k = 32, 64$) superan al modelo base sin filtro (0,766): la peor es $k = 16$
+con 0,756 de \emph{balanced accuracy}, superada por $k = 32$ (0,807) y $k = 64$ (0,784). 
 Por lo tanto, entendemos que descartar variables con RFE con algunas de sus posibles configuraciones ayuda a mitigar
 el ruido y la redundancia del arreglo, sin llegar a perder capacidad discriminativa. Según el test pareado entre las 
-cinco mejores configuraciones de la SVM (Sección~\ref{sec:estadistica}, Figura~\ref{fig:foldsSVM}), [ninguna diferencia es
-significativa / son significativas …] ($p$ del $t$ entre [X] y [Y]).
+cinco mejores configuraciones de la SVM (Sección~\ref{sec:estadistica}, Figura~\ref{fig:foldsSVM}), 2 de las 10 
+comparaciones son significativas con la t (RFE con $k = 32$ y $C = 1$ frente a $k = 32$ con $C = 0{,}5$, y frente a 
+$k = 64$ con $C = 0{,}5$), con p-valores de la t entre 0,014 y 0,93; con la corrección de Holm ninguna lo es.
 
 \begin{table}[h]
 \centering
@@ -108,18 +109,18 @@ según el filtro, el número de variables $k$ y el parámetro $C$.}
 \hline
 Filtro & $k$ & $C$ & Balanced accuracy & Accuracy \\
 \hline
-Sin filtro & --- & 0,1 & 0,667 & 0,631 \\
-Sin filtro & --- & 0,5 & 0,743 & 0,707 \\
-Sin filtro & --- & 1,0 & 0,765 & 0,729 \\
+Sin filtro & --- & 0,1 & 0,663 & 0,621 \\
+Sin filtro & --- & 0,5 & 0,746 & 0,710 \\
+Sin filtro & --- & 1,0 & 0,766 & 0,731 \\
 \hline
 RFE & 16 & 0,1 & 0,715 & 0,726 \\
-RFE & 16 & 0,5 & 0,767 & 0,780 \\
-RFE & 16 & 1,0 & 0,757 & 0,791 \\
-RFE & 32 & 0,1 & 0,721 & 0,704 \\
-RFE & 32 & 0,5 & 0,784 & 0,786 \\
-RFE & 32 & 1,0 & 0,810 & 0,817 \\
-RFE & 64 & 0,1 & 0,701 & 0,675 \\
-RFE & 64 & 0,5 & 0,766 & 0,744 \\
+RFE & 16 & 0,5 & 0,771 & 0,782 \\
+RFE & 16 & 1,0 & 0,756 & 0,792 \\
+RFE & 32 & 0,1 & 0,723 & 0,706 \\
+RFE & 32 & 0,5 & 0,783 & 0,781 \\
+RFE & 32 & 1,0 & 0,807 & 0,805 \\
+RFE & 64 & 0,1 & 0,703 & 0,675 \\
+RFE & 64 & 0,5 & 0,767 & 0,745 \\
 RFE & 64 & 1,0 & 0,784 & 0,758 \\
 \hline
 \end{tabular}

@@ -9,7 +9,7 @@ A lo largo del desarrollo del programa clasificador del dataset se han ido proba
 modelos y configuraciones, con el objetivo de obtener una solución de cara al estudio y
 aprendizaje del drift de los datos del dominio (predicción de escenarios futuros). Para
 cuantificar/valorar los modelos y estudiar su eficacia, usamos las medidas de balanced\_accuracy
-(media de las recall por clases) y accuracy, así como el tiempo de ajuste en segundos.
+(media de las recall por clases) y accuracy, así como el tiempo de ajuste en segundos (Tabla~\ref{tab:test}).
 
 \begin{table}[h]
 \centering
@@ -21,17 +21,17 @@ el de ajuste con todo el conjunto de entrenamiento.}
 \hline
 Modelo & Balanced accuracy & Accuracy & Tiempo (s) \\
 \hline
-MLP & 0,928 & 0,885 & 19,6 \\
-LightGBM & 0,821 & 0,841 & 13,1 \\
-KNN & 0,805 & 0,897 & 1,3 \\
-CatBoost & 0,776 & 0,808 & 81,2 \\
-XGBoost & 0,772 & 0,825 & 11,9 \\
-Random Forest & 0,757 & 0,802 & 32,8 \\
-SVM & 0,756 & 0,815 & 58,9 \\
-Stacking & 0,724 & 0,701 & 130,5 \\
-Hard Voting & 0,701 & 0,733 & 28,3 \\
-Bagging & 0,616 & 0,779 & 69,9 \\
-AdaBoost & 0,236 & 0,139 & 1,3 \\
+MLP & 0,928 & 0,885 & 18,7 \\
+LightGBM & 0,821 & 0,841 & 16,3 \\
+KNN & 0,805 & 0,897 & 1,1 \\
+CatBoost & 0,776 & 0,808 & 86,6 \\
+XGBoost & 0,772 & 0,825 & 14,5 \\
+SVM & 0,757 & 0,814 & 64,6 \\
+Random Forest & 0,757 & 0,802 & 41,5 \\
+Stacking & 0,716 & 0,699 & 190,6 \\
+Hard Voting & 0,702 & 0,732 & 39,8 \\
+Bagging & 0,616 & 0,779 & 89,6 \\
+AdaBoost & 0,236 & 0,139 & 1,7 \\
 \hline
 \end{tabular}
 \end{table}
@@ -40,7 +40,7 @@ Durante la ordenación de modelos según la balanced\_accuracy en test, el mejor
 obtenido por MLP (0,928) seguido de LightGBM y KNN, ambos superando 0,800.
 CatBoost, XGBoost, SVM y Random Forest quedaban detrás, acoplados en un rango muy pequeño (por 
 lo que no saltamos a conclusiones sobre la comparativa interna de este grupo ``rezagado'').
-Stacking (0,724), Hard Voting (0,701) y Bagging (0,616) quedaron descolgados pero con resultados decentes, 
+Stacking (0,716), Hard Voting (0,702) y Bagging (0,616) quedaron descolgados pero con resultados decentes, 
 mientras que AdaBoost obtuvo 0,236 de la métrica, lo que la deja claramente como el peor modelo.
 
 La comprensión y comparativa de ambas métricas pareadas nos obliga a considerar las diferencias
@@ -52,11 +52,11 @@ del etanol y el etileno en test, los fallos en estas dos clases lastran despropo
 balanced\_accuracy frente a la accuracy global (lo que se puede observar en los resultados de
 todos los clasificadores excepto MLP, Stacking y AdaBoost).
 
-El modelo de stacking obtiene una balanced\_accuracy en test de 0,724, un valor superado por el
-obtenido por la SVM de forma individual (0,756) y queda también por debajo tanto del KNN (0,805) como del MLP (0,928), 
+El modelo de stacking obtiene una balanced\_accuracy en test de 0,716, un valor superado por el
+obtenido por la SVM de forma individual (0,757) y queda también por debajo tanto del KNN (0,805) como del MLP (0,928), 
 el mejor de sus clasificadores base. De este modo, el ensamblado no logra mejorar el rendimiento 
 de ninguno de sus componentes individuales.
-De la misma forma, el Hard Voting compuesto por 3 SVM consigue una puntuación de 0,701, que tampoco
+De la misma forma, el Hard Voting compuesto por 3 SVM consigue una puntuación de 0,702, que tampoco
 supera a la SVM entrenada con todo el conjunto individual. AdaBoost por su parte fracasa de forma clara
 (unos resultados realmente bajos que concuerdan con el comportamiento observado durante la 
 validación temporal). Estos resultados se vieron en el quinto fold de validación (Sección~\ref{sec:resEnsembles}),
@@ -66,7 +66,7 @@ manera radical sus resultados en las tasas de acierto por clases.
 Los métodos de Gradient Boosting han sido liderados en resultados por LightGBM (0,821 de
 balanced\_accuracy), seguido por CatBoost (0,776) y XGBoost (0,772).
 En el nivel de coste computacional, LightGBM y XGBoost son relativamente baratos y ambos
-similares (manteniendo un tiempo de entrenamiento reducido). Por su parte, CatBoost es cerca de
+similares (manteniendo un tiempo de entrenamiento reducido). Por su parte, CatBoost es entre 5 y
 6 veces más costoso en este aspecto. Los extremos del coste temporal en los modelos probados son
 KNN y AdaBoost con tiempos de entrenamiento muy bajos, mientras el Stacking cae el que más en rendimiento debido al entrenamiento
 mediante CV interna de sus modelos base. 

@@ -24,7 +24,18 @@ function compararModelos(tabla::DataFrame; alfa = 0.05)
         end
         push!(res, (tabla.nombre[i], tabla.nombre[j], mean(d), pt, pw, pt < alfa))
     end
+    res.p_holm = holm(res.p_t)                  
     return res
+end
+
+"""Corrección de Holm: ajusta los p-valores cuando se hacen m comparaciones a la vez."""
+function holm(p)
+    m  = length(p)
+    o  = sortperm(p)                                      # de menor a mayor p
+    aj = accumulate(max, min.(1.0, (m:-1:1) .* p[o]))     # sin bajar 
+    padj = similar(p, Float64)
+    padj[o] = aj
+    return padj
 end
 
 

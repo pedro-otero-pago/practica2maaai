@@ -94,9 +94,9 @@ al modelo ajustarse correctamente a las fronteras de decisión de los seis gases
 las configuraciones con RFE ($k = 32, 64$) superan al modelo base sin filtro (0,765): la peor es $k = 16$
 con 0,757 de \emph{balanced accuracy}, superada por $k = 32$ (0,810) y $k = 64$ (0,784). 
 Por lo tanto, entendemos que descartar variables con RFE con algunas de sus posibles configuraciones ayuda a mitigar
-el ruido y la redundancia del arreglo, sin llegar a perder capacidad discriminativa. De todas formas,
-aunque las diferencias entre los 3 valores de k son notables, no hemos contrastado estadísticamente si son
-lo suficiente como para determinar el mejor modelo entre estos.
+el ruido y la redundancia del arreglo, sin llegar a perder capacidad discriminativa. Según el test pareado entre las 
+cinco mejores configuraciones de la SVM (Sección~\ref{sec:estadistica}, Figura~\ref{fig:foldsSVM}), [ninguna diferencia es
+significativa / son significativas …] ($p$ del $t$ entre [X] y [Y]).
 
 \begin{table}[h]
 \centering

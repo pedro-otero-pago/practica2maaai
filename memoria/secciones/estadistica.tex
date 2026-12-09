@@ -5,8 +5,9 @@
 Para saber si las diferencias entre configuraciones de la validación cruzada son reales o se
 deben al azar, se han aplicado tests estadísticos sobre la \emph{balanced accuracy} de cada
 fold. Las comparaciones se han hecho dentro de cada familia de modelos: entre las cinco
-mejores configuraciones de KNN, entre las cinco mejores del MLP y entre las diez de los
-ensembles.
+mejores configuraciones de KNN, de la SVM y del MLP, y entre las diez de los ensembles. Las
+Figuras~\ref{fig:foldsKNN}--\ref{fig:foldsEns} muestran la \emph{balanced accuracy} de cada una
+de esas configuraciones en cada fold.
 
 \subsection{Metodología}
 
@@ -27,6 +28,10 @@ p-valores de la t van de 0,49 a 0,94. Lo mismo ocurre con el MLP, con p-valores 
 variables. Por tanto, en estas dos familias la configuración elegida es la de mayor media,
 pero no se puede afirmar que sea mejor que las siguientes.
 
+En la SVM, [ninguna de las 10 comparaciones es significativa / X de las 10 comparaciones son
+significativas: …] ($p$ del $t$ entre [X] y [Y]). [Conclusión: la configuración elegida, RFE con
+$k = 32$ y $C = 1$, es / no es significativamente mejor que …].
+
 En los ensembles, 20 de las 45 comparaciones salen significativas al 5~\%. Dieciséis de
 ellas son comparaciones de AdaBoost con otros modelos ($p \le 0{,}0012$), que queda muy por
 debajo del resto. AdaBoost participa en 17 comparaciones, pero la que enfrenta sus dos
@@ -35,6 +40,34 @@ comparan el Bagging sin reducción con el Bagging con PCA al 95~\% ($p$ entre 0,
 lo que indica que el PCA empeora el Bagging. En cambio, pasar de 10 a 50 estimadores no 
 cambia nada ni en el Bagging ni en EvoTree, y el Bagging y EvoTree sin reducción tampoco se 
 diferencian de forma significativa.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{folds_knn.png}
+\caption{\emph{Balanced accuracy} de las cinco mejores configuraciones de KNN en cada fold de la validación temporal.}
+\label{fig:foldsKNN}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{folds_svm.png}
+\caption{\emph{Balanced accuracy} de las cinco mejores configuraciones de la SVM en cada fold de la validación temporal.}
+\label{fig:foldsSVM}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{folds_mlp.png}
+\caption{\emph{Balanced accuracy} de las cinco mejores configuraciones del MLP en cada fold de la validación temporal.}
+\label{fig:foldsMLP}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{folds_ensembles.png}
+\caption{\emph{Balanced accuracy} de las diez configuraciones de ensembles en cada fold de la validación temporal.}
+\label{fig:foldsEns}
+\end{figure}
 
 \subsection{Limitaciones}
 
@@ -47,7 +80,7 @@ modelos sean iguales, solo que con estos datos no se puede distinguir.
 
 Además, al hacer muchas comparaciones a la vez aumenta la probabilidad de encontrar alguna
 significativa por azar: con 45 comparaciones al 5~\% cabría esperar unas dos aunque no hubiera
-ninguna diferencia real. Si se aplica la corrección de Holm a los p-valores del log, las
+ninguna diferencia real. Con la corrección de Holm (columna \texttt{p\_holm} del log), las
 dieciséis comparaciones de AdaBoost con otros modelos siguen siendo significativas, pero las 
 cuatro del Bagging con PCA dejan de serlo. Es decir, el efecto negativo del PCA en el Bagging 
 es una indicación, pero no un resultado concluyente.

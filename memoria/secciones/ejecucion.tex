@@ -43,10 +43,12 @@ tiene una duración aproximada de 1 hora sin contar la instalación.
 
 Para guardar la salida completa (resultados y avisos) en \texttt{results/log.txt}:
 
+{\small
 \begin{verbatim}
 Windows:  cmd /c "julia --project=environment scripts\main.jl > results\log.txt 2>&1"
 Linux:    julia --project=environment scripts/main.jl > results/log.txt 2>&1
 \end{verbatim}
+}
 
 En Windows no se recomienda \texttt{Tee-Object} porque cambia la
 codificación de la salida y estropea los acentos del log.

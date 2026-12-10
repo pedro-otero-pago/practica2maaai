@@ -23,7 +23,7 @@ En cuanto a las variables más relevantes, se puede mencionar que la importancia
 variable pesa tan solo el 4,7\,\% (si las 128 variables pesaran lo mismo, cada una tendría $1/128 \approx 0{,}78\,\%$),
 de manera que ninguna puede decidir sola. Destacan los sensores 9, 10, 2, 13 y 15. Dentro de ellos, las
 características que más destacan son las EMA rápidas (EMAi01, EMAd01, EMAi001). Según la media de los dos modelos, las dos
-primeras son \texttt{S09\_EMAi01} y \texttt{S02\_EMAd01} (Figura~\ref{fig:importanciaTop20}); en XGBoost, la más importante es \texttt{S13\_EMAd01}.
+primeras son \texttt{S09\_EMAi01} y \texttt{S02\_EMAd01} (Figura~\ref{fig:importanciaTop20}); en XGBoost, la más importante es \texttt{S13\_EMAi01}.
 
 Por otro lado, RF y XGBoost no coinciden completamente (Spearman = 0,60) y esto se debe a que miden cosas
 distintas. El RF suma la reducción de impureza, mientras que XGBoost hace la media de la ganancia por división.

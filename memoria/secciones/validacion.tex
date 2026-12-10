@@ -62,8 +62,7 @@ se detiene si falla alguna de las tres comprobaciones implementadas).
 
 El uso de la validación cruzada dentro del pipeline se basa en obtener el mejor modelo por la
 media entre folds, en base a los pares de train y validación valorados. Esta
-implementación evita la fuga de datos futuros, el Stacking usa una validación cruzada de 5
-folds con estructura temporal. Con todo esto, entendemos que con este
+implementación evita la fuga de datos futuros. Con todo esto, entendemos que con este
 diseño logramos reproducir el escenario real de predecir el futuro con datos pasados.
 La bajada de rendimiento del Stacking es seguramente porque los primeros folds temporales 
 entrenan con muy pocos datos (y anteriores a la deriva), por lo que el metaclasificador aprende a

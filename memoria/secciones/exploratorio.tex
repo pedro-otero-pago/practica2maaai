@@ -10,13 +10,14 @@ miden el tamaño de la respuesta (en el caso de \texttt{absDR}, normalizado, por
 $\geq 1$) y \texttt{EMAi} porque se calcula sobre la subida. En cambio, \texttt{EMAd} se calcula
 sobre la bajada y por eso es negativa. Además, la mayor parte de celdas del dataset cumplen estos
 signos, entonces una que no lo cumpla es sospechosa. Para visualizar cualquier violación de signo,
-se creó una tabla específica (tabla~\ref{tab:violaciones}) y como resultado se observa que
-\texttt{absDR} y las tres \texttt{EMAi} no violan nunca su signo. Por el contrario, las violaciones
-como tal se concentran en \texttt{DR} (573 celdas en 185 filas del batch 10) y en las \texttt{EMAd}.
+se creó una tabla específica (tabla~\ref{tab:violaciones}) que cuenta, además, las celdas que valen 
+exactamente cero, y como resultado se observa que \texttt{absDR} y las tres \texttt{EMAi} no violan 
+nunca su signo. Por el contrario, las violaciones como tal se concentran en \texttt{DR} (573 celdas en
+185 filas del batch 10) y en las \texttt{EMAd}.
 
 \begin{table}[H]
 \centering
-\caption{Celdas que violan el signo esperado, por batch. \texttt{absDR} y las tres \texttt{EMAi}
+\caption{Celdas que violan el signo esperado o valen 0, por batch. \texttt{absDR} y las tres \texttt{EMAi}
 no presentan ninguna violación y se omiten.}
 \label{tab:violaciones}
 \begin{tabular}{crrrr}
@@ -144,6 +145,7 @@ preprocesado, las 128 variables tienen en casi todas las mediciones datos válid
 ausentes representan el 0,0031\,\%, por lo que no se descarta ninguna variable.
 
 \subsection{Mediciones que se conservan}
+\label{sec:conservadas}
 
 En cuanto a qué se conserva, se mencionan las respuestas parciales (parejas 3--4, 11--12 y 15--16
 con tolueno a 1 ppmv; sensor 9 con amoníaco al inicio del batch 10, 69 filas), que no se modifican

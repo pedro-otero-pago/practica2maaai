@@ -6,8 +6,8 @@ Para saber si las diferencias entre configuraciones de la validación cruzada so
 deben al azar, se han aplicado tests estadísticos sobre la \emph{balanced accuracy} de cada
 fold. Las comparaciones se han hecho dentro de cada familia de modelos: entre las cinco
 mejores configuraciones de KNN, de la SVM y del MLP, y entre las diez de los ensembles. Las
-Figuras~\ref{fig:foldsKNN}--\ref{fig:foldsEns} muestran la \emph{balanced accuracy} de cada una
-de esas configuraciones en cada fold.
+Figuras~\ref{fig:foldsKNN}, \ref{fig:foldsSVM}, \ref{fig:foldsMLP} y~\ref{fig:foldsEns} muestran 
+la \emph{balanced accuracy} de cada una de esas configuraciones en cada fold.
 
 \subsection{Metodología}
 
@@ -25,12 +25,18 @@ Entre las cinco mejores configuraciones de KNN no hay ninguna diferencia signifi
 p-valores de la t van de 0,49 a 0,94. Lo mismo ocurre con el MLP, con p-valores entre 0,60 y
 0,97; además, Spearman y Kendall dan exactamente los mismos resultados en todos los folds
 ($p = 1$), ya que, como se explicó en la Sección~\ref{sec:resMLP}, seleccionan las mismas
-variables. Por tanto, en estas dos familias la configuración elegida es la de mayor media,
-pero no se puede afirmar que sea mejor que las siguientes.
+variables (Figura~\ref{fig:foldsMLP}). Por tanto, en estas dos familias la configuración 
+elegida es la de mayor media, pero no se puede afirmar que sea mejor que las siguientes.
 
-En la SVM, [ninguna de las 10 comparaciones es significativa / X de las 10 comparaciones son
-significativas: …] ($p$ del $t$ entre [X] y [Y]). [Conclusión: la configuración elegida, RFE con
-$k = 32$ y $C = 1$, es / no es significativamente mejor que …].
+En la SVM, 2 de las 10 comparaciones salen significativas al 5~\%, y las dos enfrentan a la
+configuración elegida (RFE con $k = 32$ y $C = 1$) con otras de $C = 0{,}5$: con $k = 32$
+($p = 0{,}014$) y con $k = 64$ ($p = 0{,}028$). En el resto, los p-valores de la t van de 0,15
+a 0,93, y la elegida no se distingue de la segunda mejor, RFE con $k = 64$ y $C = 1$
+($p = 0{,}19$). Además, con la corrección de Holm ninguna comparación sigue siendo significativa
+($p$ ajustados de 0,14 y 0,26). En la Figura~\ref{fig:foldsSVM} se ve que la configuración
+elegida queda por encima o a la par del resto en los folds 1 a 4, mientras que en el fold 5 la
+supera RFE con $k = 16$ y $C = 0{,}5$. Es decir, hay indicios de que $C = 1$ funciona mejor que
+$C = 0{,}5$, pero no es un resultado concluyente.
 
 En los ensembles, 20 de las 45 comparaciones salen significativas al 5~\%. Dieciséis de
 ellas son comparaciones de AdaBoost con otros modelos ($p \le 0{,}0012$), que queda muy por

@@ -7,9 +7,9 @@
 
 Se utiliza una red porque todo el preprocesado que aprende de los datos (imputador, Min--Max,
 filtro y reducción) se debe ajustar solamente con el entrenamiento de cada fold. En caso
-contrario, se daría el fenómeno de \emph{data leakage}: los datos se mezclarían entre
-validación y el preprocesado y, por lo tanto, la validación sería demasiado
-optimista. Por este motivo, todo va dentro de una Learning Network de MLJ, siguiendo el patrón
+contrario, se daría el fenómeno de \emph{data leakage}: el preprocesado se ajustaría con datos 
+que también están en validación y, por lo tanto, la validación sería demasiado optimista. Por 
+este motivo, todo va dentro de una Learning Network de MLJ, siguiendo el patrón
 del tutorial 02, definida como el tipo \texttt{RedClasificacion}.
 
 El orden que siguen las etapas es: imputador KNN ($k = 5$) $\rightarrow$ Min--Max
@@ -78,11 +78,11 @@ tolerancia de convergencia de FastICA en 0,1. En caso de no obtener un resultado
 \label{sec:evalFinal}
 
 A la hora de realizar la evaluación final de los modelos sobre el conjunto de prueba, se ha
-entrenado cada configuración seleccionada utilizando las 12.485 instancias del conjunto de
-entrenamiento y se ha evaluado una única vez sobre las 1.387 muestras reservadas para test
+entrenado cada configuración seleccionada utilizando las 12\,485 instancias del conjunto de
+entrenamiento y se ha evaluado una única vez sobre las 1\,387 muestras reservadas para test
 (Sección~\ref{sec:holdout}). El reparto de las muestras de entrenamiento es el
-siguiente: 2.484 muestras de etanol, 2.856 de etileno, 1.247 de amoníaco, 1.575 de
-acetaldehído, 2.764 de acetona y 1.559 de tolueno. La distribución en test se recoge en la
+siguiente: 2\,484 muestras de etanol, 2\,856 de etileno, 1\,247 de amoníaco, 1\,575 de
+acetaldehído, 2\,764 de acetona y 1\,559 de tolueno. La distribución en test se recoge en la
 Tabla~\ref{tab:holdoutClases}.
 
 Para valorar la eficacia y el rendimiento de los clasificadores de forma individual, estos

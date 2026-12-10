@@ -137,12 +137,13 @@ Se han seguido los siguientes criterios de limpieza:
   \item Todos los ceros son valores ausentes, que se tratan en la sección siguiente.
 \end{itemize}
 Como resultado, se han eliminado 38 mediciones y quedan 13\,872. El motivo por el cual esto se ha
-realizado antes del holdout es que son reglas fijas que pueden ser aplicadas a cualquier medición
-nueva sin tener que mirar el resto del dataset. De esta manera, tampoco se mezclan datos de
-entrenamiento y test y no se produce el fenómeno de data leakage. Lo que sí aprende de los datos,
-la imputación y el Min--Max, va después de la separación y dentro del pipeline. Según nuestro
-preprocesado, las 128 variables tienen en casi todas las mediciones datos válidos, ya que los
-ausentes representan el 0,0031\,\%, por lo que no se descarta ninguna variable.
+realizado antes del holdout es que este conjunto es una lista fija de mediciones identificadas en 
+el análisis exploratorio con el criterio de variables inválidas, que no usan ningún parámetro aprendido del 
+entrenamiento. Así, de esta manera, tampoco se mezclan datos de entrenamiento y test 
+y no se produce el fenómeno de data leakage. Lo que sí aprende de los datos, la imputación y 
+el Min--Max, va después de la separación y dentro del pipeline. Según nuestro preprocesado, 
+las 128 variables tienen en casi todas las mediciones datos válidos, ya que los ausentes 
+representan el 0,0031\,\%, por lo que no se descarta ninguna variable.
 
 \subsection{Mediciones que se conservan}
 \label{sec:conservadas}

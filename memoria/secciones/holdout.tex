@@ -21,11 +21,9 @@ orden original de las mediciones (columna \texttt{orden}, con \texttt{sortperm})
 De esta manera continúa funcionando aunque la limpieza haya quitado filas. Esta función se usa después de las
 reglas fijas (eliminación de mediciones defectuosas y marcar como ausentes los ceros) y antes de cualquier proceso
 de aprendizaje (imputador KNN, Min--Max, etc.). Esto último solo se ajusta con el entrenamiento. Las reglas fijas
-pueden ir antes porque no aprenden nada a partir de los datos, por lo que se aplicarían igual a una medición
-nueva. Esto se puede encontrar argumentado en las Secciones~\ref{sec:limpieza} y~\ref{sec:ausentes}. Las
-mediciones defectuosas encontradas pertenecen todas al entrenamiento, por lo que el test no es modificado (si
-alguna hubiera pertenecido al test, también se habría eliminado, ya que la regla es fija y no depende de los
-datos de entrenamiento).
+pueden ir antes porque no aprenden nada a partir de los datos. Esto se puede encontrar argumentado en 
+las Secciones~\ref{sec:limpieza} y~\ref{sec:ausentes}. Las mediciones defectuosas encontradas pertenecen 
+todas al entrenamiento, por lo que el test no es modificado.
 
 El resultado de este holdout nos separa el test en las 1\,387 últimas mediciones, que pertenecen todas al
 batch 10. Por el otro lado, los batches 1--9 completos y las 2\,213 primeras mediciones del batch 10 son
